@@ -126,7 +126,8 @@ test('guides each step, blinks in both modes and stops cleanly', async ({ page }
     await expect(button).toHaveText('Stop');
     expect(await ble('programs')).toEqual([{ deviceId: 'led-device', program: {
       deviceId: 'led-device', characteristicId: 'led-instance-id', activeWhen: 'always',
-      cycle: { frames: [[1], [0]], timer: { cadence: 'uniform', everyMs: 2000 } } } }]);
+      cycle: { frames: [[1], [0]], timer: { cadence: 'uniform', everyMs: 2000 } },
+      stop: { afterDurationMs: 7_200_000, afterWrites: 3600 } } }]);
     const writes = (await ble('writes')).length;
     await hideAndReturn();
     await page.waitForTimeout(TICK_MS + 200); // longer than one tick
@@ -208,7 +209,7 @@ test('guides each step, blinks in both modes and stops cleanly', async ({ page }
 
 // Playwright routing turns off the HTTP cache. Use a loopback server and keep one
 // browser context across the deployment, just like revisiting the GitHub Pages site.
-const revision = '2.2.4.1';
+const revision = '2.2.5.1';
 for (const entry of ['index.html', '?v=' + revision]) {
   test('a cached previous demo cannot supply either module to the new Stop controls at ' + entry, async ({ page }) => {
     const root = '/beacio-sdk/';

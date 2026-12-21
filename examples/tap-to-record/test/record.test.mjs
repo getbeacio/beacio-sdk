@@ -44,7 +44,7 @@ const set = (name, value) => Object.defineProperty(globalThis, name, { value, co
 
 // One page load. `registrations` is what getRegistrations() lists; `sync: false` is a browser without beacio's rules;
 // `app: true` loads app.js after record.js. An error put in `refusals` is how beacio answers the next offer.
-function load({ registrations = [], sync = true, app = false } = {}) {
+function load({ registrations = [], storageEntries = [], sync = true, app = false } = {}) {
   const writes = [];
   const offers = [];
   const refusals = [];
@@ -94,16 +94,21 @@ function load({ registrations = [], sync = true, app = false } = {}) {
     },
   });
   const window = Object.assign(new Target(), {
+    isSecureContext: true,
     VoiceDevice: Device,
     VoiceDecoder: Decoder,
     beacioIOS: sync ? { backgroundSync } : undefined,
   });
-  const storage = new Map();
+  const storage = new Map(storageEntries);
   const ticks = [];
   const realInterval = globalThis.setInterval;
   set('window', window);
   set('document', page);
-  set('localStorage', { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)) });
+  set('localStorage', {
+    getItem: (k) => storage.get(k) ?? null,
+    setItem: (k, v) => storage.set(k, String(v)),
+    removeItem: (k) => storage.delete(k),
+  });
   set('indexedDB', { open: () => ({}) }); // app.js's store: never opens, so nothing is kept from before
   set('navigator', {
     bluetooth: {
@@ -191,13 +196,14 @@ test('the rule the page asks for: a tap on the notify characteristic, start then
   assert.equal(p.offers.length, 1);
   const [{ deviceId, rule }] = p.offers;
   assert.equal(deviceId, 'board-1');
-  assert.deepEqual(Object.keys(rule).sort(), ['name', 'send', 'setup', 'when']);
+  assert.deepEqual(Object.keys(rule).sort(), ['name', 'send', 'setup', 'stop', 'when']);
   assert.equal(rule.name, 'Tap to record');
   assert.equal(rule.when.characteristic, p.notify);
   assert.equal(hex(rule.when.dataPrefix), '0e040000000d00');
   assert.equal(hex(rule.when.mask), 'ffffff0000ffff');
   assert.equal(rule.send.characteristic, p.write);
   assert.deepEqual(rule.send.values.map(hex), [START, STOP]);
+  assert.deepEqual(rule.stop, { afterWrites: 100, afterDuration: 3_600_000 });
   assert.ok(rule.setup.every((w) => w.characteristic === p.write));
   assert.deepEqual(rule.setup.map((w) => hex(w.value)), [TAP_ON, CODING_8]);
   assert.equal(p.link.rule, p.rule);
@@ -347,19 +353,25 @@ test('a later offer that beacio accepts ends the refusal', async () => {
 
 test('a rule\'s state that arrives after a refusal replaces it on the rule\'s line', async () => {
   const rule = Object.assign(new Target(), { state: 'prompt', active: false });
-  const p = load({ app: true, registrations: [{ id: 'reg-0', createdAt: 0, type: 'connection', rule }] });
+  const p = load({
+    app: true,
+    registrations: [{ id: 'reg-0', createdAt: 0, type: 'connection', rule }],
+    storageEntries: [['voice-registration', 'reg-0 0']],
+  });
   await settle();
   await p.connect();
   assert.equal(p.ruleLine(), 'Rule: waiting for your answer in beacio ("Add a Rule?").');
   p.refusals.push(refusal(ANOTHER_SITE, 'InvalidStateError'));
   await p.link.offerRule();
-  assert.match(p.ruleLine(), /^Rule: not added\./);
+  assert.equal(p.offers.length, 1);
+  assert.equal(p.refusals.length, 0);
+  assert.match(p.ruleLine(), /^Rule: not added\. beacio answered:/);
   rule.state = 'granted';
   rule.active = true;
   rule.fire('change');
   assert.equal(
     p.ruleLine(),
-    'Rule: active (offered earlier on this site, maybe by another page). beacio answers the taps, also with Safari closed and your iPhone locked.',
+    'Rule: active (offered by this page). beacio answers the taps, also with Safari closed and your iPhone locked.',
   );
   assert.equal(p.link.refused, null);
 });

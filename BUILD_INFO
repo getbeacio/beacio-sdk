@@ -1,5 +1,5 @@
-source_commit=3fe3d59f257a
-generated_at=2026-12-21T13:48:19Z
+source_commit=3002753d0050
+generated_at=2026-12-21T20:00:50Z
 source_repo=github.com/wklm/beacio-sdk
 generator=mirror-sdk.sh
 version=2.2.5

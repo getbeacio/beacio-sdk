@@ -7,7 +7,7 @@
   const Device = window.VoiceDevice;
   const D = window.VoiceDecoder;
   const link = window.TapToRecord;
-  const { recorder, connect, attach, offerRule, log, clock, linked, ruleActive, ruleApi } = link;
+  const { recorder, connect, attach, stop, offerRule, clearOverflow, log, clock, linked, canStop, setupReason, ruleActive, ruleApi } = link;
 
   const stretches = []; // finished stretches, in order: { meta, samples, sampleRate }
 
@@ -108,19 +108,38 @@
   // -------------------------------------------------------------------------------------------------------------
 
   // beacio refused the offer: its own answer, without a leading "rule: " label. What to do next is said only for
-  // InvalidStateError, chosen by the error's name.
-  function refusedLine({ name, message }) {
+  // InvalidStateError, chosen by the error's name. Local conflicts (before calling beacio) say why directly.
+  function refusedLine({ name, message, local }) {
+    if (local) return `Rule: not added. ${message}`;
     const label = 'rule: ';
     const line = `Rule: not added. beacio answered: "${message.startsWith(label) ? message.slice(label.length) : message}".`;
     if (name !== 'InvalidStateError') return line;
     return `${line} If another website has a rule for this board, remove it in beacio's Settings, then tap the button again.`;
   }
 
+  const SETUP_URL = 'https://beacio.com/setup';
+  const SETUP_MESSAGES = {
+    insecure: 'Web Bluetooth needs HTTPS. Open this page over HTTPS in Safari on iPhone or iPad with beacio.',
+    unavailable: 'Web Bluetooth is not available in this browser. Open this page in Safari on iPhone or iPad with beacio.',
+    'not-enabled': 'Web Bluetooth is not enabled for this site yet. In Safari, open Page Menu (iPhone) or Manage Extensions in the address bar (iPad) → beacio → Enable Web Bluetooth, then try again.',
+  };
+
+  function paintSetup() {
+    const reason = setupReason();
+    $('setup').hidden = !reason;
+    $('setup-text').textContent = reason ? SETUP_MESSAGES[reason] : '';
+    $('setup-link').href = SETUP_URL;
+  }
+
   function ruleLine() {
+    if (link.stopError) return link.stopError;
     const rule = link.rule;
     if (typeof ruleApi()?.requestBackgroundConnection !== 'function') return "beacio's rules are not available in this browser. This page answers the taps while it is open.";
     if (link.refused) return refusedLine(link.refused);
-    if (!rule) return 'Rule: not offered yet. This page answers the taps while it is open.';
+    if (!rule) {
+      if (link.otherConnection) return "Rule: another page on this site already holds this site's background connection. Stop it there or remove it in beacio's Settings before offering a rule here.";
+      return 'Rule: not offered yet. This page answers the taps while it is open.';
+    }
     if (rule.active) return `Rule: active (${link.ruleFrom}). beacio answers the taps, also with Safari closed and your iPhone locked.`;
     if (rule.state === 'prompt') return 'Rule: waiting for your answer in beacio ("Add a Rule?").';
     if (rule.state === 'denied') return 'Rule: declined in beacio. This page answers the taps while it is open.';
@@ -147,11 +166,15 @@
     }
     $('state-detail').textContent = sub;
     $('rule').textContent = ruleLine();
+    paintSetup();
     $('connect').hidden = linked() || attaching;
     $('connect').textContent = device ? 'Reconnect' : 'Connect';
-    // Shown until this page's own rule runs: another page's rule on this site does not set the LED.
-    $('offer').hidden = !linked() || typeof ruleApi()?.requestBackgroundConnection !== 'function' || (ruleActive() && ruleFrom === 'offered by this page');
+    // Shown until this page's own rule runs, and hidden when another page on this site holds the connection.
+    $('offer').hidden = !linked() || typeof ruleApi()?.requestBackgroundConnection !== 'function' || !!link.otherConnection || (ruleActive() && ruleFrom === 'offered by this page');
+    $('offer').disabled = link.offering;
     $('offer').textContent = rule ? "Offer this page's rule" : "Let beacio's app answer the taps";
+    $('stop').hidden = !canStop();
+    $('stop').disabled = link.stopping;
 
     const total = stretches.reduce((s, x) => s + x.samples.length / x.sampleRate, 0);
     $('total').textContent = stretches.length
@@ -176,7 +199,7 @@
   $('coding').addEventListener('change', () => {
     link.chosen = Device.CODINGS[$('coding').value === '16' ? 16 : 8];
     recorder.setCoding(link.chosen);
-    localStorage.setItem('voice-khz', $('coding').value);
+    try { localStorage.setItem('voice-khz', $('coding').value); } catch {}
   });
   $('connect').addEventListener('click', () => {
     (link.device ? attach() : connect()).catch((error) => { log(`connect: ${error.name} ${error.message}`); paint(); });
@@ -184,9 +207,13 @@
   $('offer').addEventListener('click', () => {
     offerRule().catch((error) => log(`offer: ${error.name} ${error.message}`));
   });
+  $('stop').addEventListener('click', () => {
+    stop().catch((error) => { log(`stop: ${error.name} ${error.message}`); paint(); });
+  });
   $('clear').addEventListener('click', () => {
     if (!confirm('Clear the whole recording?')) return;
     stretches.length = 0;
+    clearOverflow();
     store.clear().catch(() => {});
     log('recording cleared');
     rebuildPlayer();

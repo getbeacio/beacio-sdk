@@ -1,48 +1,49 @@
-// Tap to record: a tap on the board starts recording, the next tap stops it, also with Safari closed and the
-// iPhone locked.
-//
-// After you approve a website's rule for a device, beacio answers that device with Safari closed and your iPhone
-// locked. beacio stays connected to that device and reconnects by itself. This page's rule: when the board sends a
-// tap, write "start" (microphone on, LED red), then "stop" (microphone off, LED green), in turn.
-//
-// Only this page's own script pauses while Safari is in the background. beacio keeps what the board sends meanwhile
-// and hands it to the page when it runs again, in order, each value with the time beacio received it
-// (event.timeStamp). So the audio recorded in the pocket reaches the page at its return, and each stretch, from a
-// tap to the next, is added to one recording, kept in this browser (IndexedDB).
-//
-// This file is the Bluetooth part: standard Web Bluetooth, plus beacio's requestBackgroundConnection (the rule) and
-// getRegistrations (the rule this site already has), and its beacio:overflow event. app.js draws the page. Everything about the board's wire format is in device.js; the audio and the
-// stretches are in voice-decoder.js.
+// Tap to record: Bluetooth layer (standard Web Bluetooth + beacio backgroundSync and beacio:overflow).
+// app.js draws the page; device.js holds the board's wire format; voice-decoder.js decodes audio stretches.
 'use strict';
 (function () {
   const Device = window.VoiceDevice;
   const D = window.VoiceDecoder;
 
-  // LED colours [red, green, blue]: red while recording, green when connected and not recording.
-  const LED_RECORDING = [1, 0, 0];
-  const LED_CONNECTED = [0, 1, 0];
+  const START = Device.writes.start([1, 0, 0]); // microphone on, LED red
+  const STOP = Device.writes.stop([0, 1, 0]); // microphone off, LED green
+  const RULE_MAX_WRITES = 100;
+  const RULE_MAX_DURATION_MS = 60 * 60 * 1000;
+  const NOT_ENABLED = 'User has not enabled Web Bluetooth for this origin.';
+  const REG_KEY = 'voice-registration';
+  const OTHER_SITE_MSG = "Another page on this site already holds this site's background connection. Stop it there or remove it in beacio's Settings, then try again.";
 
-  const START = Device.writes.start(LED_RECORDING);
-  const STOP = Device.writes.stop(LED_CONNECTED);
+  const readStore = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const writeStore = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const removeStore = (k) => {
+    try {
+      if (typeof localStorage.removeItem === 'function') localStorage.removeItem(k);
+      else localStorage.setItem(k, '');
+    } catch {}
+  };
 
-  // The audio coding the page asks the board for (the board stores it).
-  let chosen = Device.CODINGS[localStorage.getItem('voice-khz') === '16' ? 16 : 8];
-
-  // -------------------------------------------------------------------------------------------------------------
-  // State
-  // -------------------------------------------------------------------------------------------------------------
+  let chosen = Device.CODINGS[readStore('voice-khz') === '16' ? 16 : 8];
 
   let device = null;
   let notify = null;
   let write = null;
   let attaching = false;
-  let board = null; // the board's microphone: true on, false off, null not known yet
-  let rule = null; // the rule's status ({ state, active }), when this site has one
+  let stopping = false;
+  let offering = false;
+  let board = null; // microphone: true on, false off, null unknown
+  let rule = null; // rule status ({ state, active })
   let ruleFrom = '';
-  let refused = null; // beacio's refusal of the last offer ({ name, message }), until the next offer or a rule's state
+  let ruleListener = null;
+  let ownRegistration = null;
+  let ownKey = null; // in-memory "<id> <createdAt>" ownership key (also works if localStorage throws)
+  let otherConnection = null;
+  let refused = null; // { name, message, local? }
+  let stopError = null;
+  let notEnabled = false;
+  let pendingOverflow = false; // latched when beacio:overflow arrives with recorder.current === null
   let taps = 0;
-  let pendingTap = null; // the last tap, until the board's state shows whether it changed
-  let lastDelivery = 0; // performance.now() when the page last handled a notification
+  let pendingTap = null;
+  let lastDelivery = 0;
   let lastAudio = 0;
   let lastAsk = 0;
   const recorder = new D.Recorder(chosen);
@@ -52,45 +53,84 @@
   const ruleActive = () => !!(rule && rule.active);
   const linked = () => !!(device && device.gatt.connected && notify && write);
   const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour12: false });
-  // app.js draws the page: it sets page.paint.
+  const isNotEnabled = (error) => error?.name === 'NotFoundError' && error?.message === NOT_ENABLED;
+  const hasValidId = (r) =>
+    !!(r && typeof r.id === 'string' && r.id.length > 0 && Number.isSafeInteger(r.createdAt) && r.createdAt >= 0);
   const page = { paint() {} };
   const paint = () => page.paint();
+
+  const savedKey = () => readStore(REG_KEY) || null;
+  const hasOwnRecord = () => !!(savedKey() || ownKey || ownRegistration);
+  const isMine = (r) => {
+    const key = savedKey() || ownKey;
+    return !!(key && r && r.type === 'connection' && hasValidId(r) && key === `${r.id} ${r.createdAt}`);
+  };
+  function setupReason() {
+    if (!window.isSecureContext) return 'insecure';
+    if (typeof navigator.bluetooth?.requestDevice !== 'function') return 'unavailable';
+    return notEnabled ? 'not-enabled' : null;
+  }
+  const canStop = () => !!(linked() || device || attaching || hasOwnRecord());
+  const clearOverflow = () => { pendingOverflow = false; };
 
   function log(text) {
     const el = $('log');
     el.textContent = `${clock(Date.now())}  ${text}\n${el.textContent}`.slice(0, 8000);
   }
 
-  // -------------------------------------------------------------------------------------------------------------
-  // Connect
-  // -------------------------------------------------------------------------------------------------------------
+  // Connect & Stop
 
   async function connect() {
-    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [Device.SERVICE] }] });
+    if (!window.isSecureContext || typeof navigator.bluetooth?.requestDevice !== 'function') {
+      log(`connect: ${!window.isSecureContext ? 'HTTPS required' : 'navigator.bluetooth unavailable'}`);
+      paint();
+      return;
+    }
+    try {
+      device = await navigator.bluetooth.requestDevice({ filters: [{ services: [Device.SERVICE] }] });
+      notEnabled = false;
+    } catch (error) {
+      if (isNotEnabled(error)) notEnabled = true;
+      paint();
+      throw error;
+    }
     device.addEventListener('gattserverdisconnected', onDisconnected);
     $('coding').disabled = true;
     await attach();
   }
 
+  async function detachNotify(n) {
+    if (!n) return;
+    n.removeEventListener('characteristicvaluechanged', onValue);
+    n.removeEventListener('beacio:overflow', onOverflow);
+    if (typeof n.stopNotifications === 'function') await n.stopNotifications().catch(() => {});
+  }
+
   // Also reconnects the page's link (no chooser: the board is already granted).
   async function attach() {
-    if (attaching) return;
+    if (attaching || !device) return;
+    const target = device;
     attaching = true;
     try {
-      await device.gatt.connect();
-      const service = await device.gatt.getPrimaryService(Device.SERVICE);
+      await target.gatt.connect();
+      if (device !== target) return;
+      const service = await target.gatt.getPrimaryService(Device.SERVICE);
+      if (device !== target) return;
       const n = await service.getCharacteristic(Device.NOTIFY);
       const w = await service.getCharacteristic(Device.WRITE);
+      if (device !== target) return;
       n.removeEventListener('characteristicvaluechanged', onValue);
       n.addEventListener('characteristicvaluechanged', onValue); // listen before startNotifications: nothing is missed
       n.removeEventListener('beacio:overflow', onOverflow);
       n.addEventListener('beacio:overflow', onOverflow);
       await n.startNotifications();
+      if (device !== target) { await detachNotify(n); return; }
       notify = n;
       write = w;
       await send(Device.writes.tapOn());
       await send(Device.writes.coding(chosen)); // a running microphone refuses it, and the board says its own coding
       await ask();
+      await syncRegistrations({ passive: false }).catch(() => {});
       log(`link connected; asked the board for ${chosen.label}`);
     } finally {
       attaching = false;
@@ -112,12 +152,106 @@
   // The page's own link ended. With an active rule, beacio's app keeps its own connection to the board.
   function onDisconnected(event) {
     recorder.close(event.timeStamp, 'link ended');
+    pendingOverflow = false;
     notify = null;
     write = null;
     board = null;
     log(`link ended (${Math.round(performance.now() - event.timeStamp)} ms ago)`);
     paint();
-    if (document.visibilityState === 'visible') attach().catch(() => paint());
+    if (document.visibilityState === 'visible' && device && !stopping) attach().catch(() => paint());
+  }
+
+  async function listConnections(sync, reportDormant) {
+    let list;
+    try {
+      list = await sync.getRegistrations();
+      notEnabled = false;
+    } catch (error) {
+      if (isNotEnabled(error) && reportDormant) notEnabled = true;
+      paint();
+      throw error;
+    }
+    const connections = list.filter((r) => r.type === 'connection');
+    return {
+      mine: connections.find(isMine) ?? null,
+      foreign: connections.find((r) => !isMine(r)) ?? null,
+    };
+  }
+
+  function clearOwnState() {
+    removeStore(REG_KEY);
+    ownKey = null;
+    ownRegistration = null;
+    otherConnection = null;
+    refused = null;
+    stopError = null;
+    unfollow();
+  }
+
+  function adoptForeign(foreign) {
+    clearOwnState();
+    otherConnection = foreign;
+    if (foreign.rule) follow(foreign.rule, 'offered earlier on this site, maybe by another page');
+  }
+
+  async function unregisterOwn() {
+    const sync = ruleApi();
+    let target = ownRegistration;
+    if (typeof sync?.getRegistrations === 'function') {
+      const { mine, foreign } = await listConnections(sync, true);
+      if (mine) target = mine;
+      else if (foreign) {
+        adoptForeign(foreign);
+        log("background connection belongs to another page on this site; check beacio's Settings");
+        return;
+      }
+    } else if (typeof target?.unregister !== 'function') {
+      throw new Error('background sync unavailable');
+    }
+    if (typeof target?.unregister === 'function') await target.unregister();
+    clearOwnState();
+  }
+
+  async function stop() {
+    if (stopping) return;
+    stopping = true;
+    stopError = null;
+    paint();
+    let backgroundFailed = false;
+    try {
+      recorder.close(performance.now(), 'stopped');
+      pendingOverflow = false;
+      pendingTap = null;
+      const n = notify;
+      const d = device;
+      notify = null;
+      write = null;
+      board = null;
+      device = null;
+      $('coding').disabled = false;
+      await detachNotify(n);
+      if (d) {
+        d.removeEventListener('gattserverdisconnected', onDisconnected);
+        if (typeof d.gatt?.disconnect === 'function') d.gatt.disconnect();
+      }
+      if (hasOwnRecord()) {
+        try { await unregisterOwn(); }
+        catch (error) {
+          backgroundFailed = true;
+          if (isNotEnabled(error)) notEnabled = true;
+          stopError = isNotEnabled(error)
+            ? "Could not stop the background connection: enable Web Bluetooth for this site in Safari, then tap Stop again, or check beacio's Settings."
+            : `Could not stop the background connection (${error.message || error.name}). Tap Stop again or check beacio's Settings.`;
+          log(`stop: could not unregister background connection: ${error.name} ${error.message}`);
+        }
+      } else {
+        refused = null;
+      }
+      if (!backgroundFailed) log('stopped');
+    } finally {
+      stopping = false;
+      paint();
+    }
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -127,79 +261,134 @@
     else if (write) ask().catch(() => {});
   });
 
-  // -------------------------------------------------------------------------------------------------------------
-  // The rule: what beacio's app does for this page with Safari closed and the iPhone locked
-  // -------------------------------------------------------------------------------------------------------------
+  // Background rule
 
   async function offerRule() {
     const sync = ruleApi();
-    if (typeof sync?.requestBackgroundConnection !== 'function') return;
-    // The rule writes its values in turn, from the first ("start"): have the board not recording when it begins.
-    if (board) send(STOP).catch(() => {});
+    if (offering || !linked() || typeof sync?.requestBackgroundConnection !== 'function') return;
+    const targetDevice = device;
+    const targetNotify = notify;
+    const targetWrite = write;
+    const sameLink = () => linked() && device === targetDevice && notify === targetNotify && write === targetWrite;
+    offering = true;
     refused = null;
-    const init = {
-      deviceId: device.id,
-      rule: {
-        // Which notification is a tap.
-        when: { characteristic: notify, dataPrefix: Device.tapFilter.dataPrefix, mask: Device.tapFilter.mask },
-        // What beacio's app writes for it: the next of these values per tap, starting with the first.
-        send: { characteristic: write, values: [START, STOP] },
-        // What beacio's app writes first, in order, each time it connects to the board: the board forgets the
-        // tap reports at every disconnect.
-        setup: [
-          { characteristic: write, value: Device.writes.tapOn() },
-          { characteristic: write, value: Device.writes.coding(chosen) },
-        ],
-        name: 'Tap to record',
-      },
-    };
-    let registration;
-    try {
-      registration = await sync.requestBackgroundConnection(init);
-    } catch (error) {
-      // SecurityError: the tap on the button was too long ago. Never offer again by itself: wait for the next tap.
-      if (error.name === 'SecurityError') log('the offer needs a fresh tap: tap the button again');
-      else {
-        // beacio refused the offer, for example InvalidStateError when another website's rule or program is
-        // registered for this board: the rule's line shows beacio's answer.
-        refused = { name: error.name, message: String(error.message) };
-        log(`the rule was not offered: ${error.name} ${error.message}`);
-      }
-      paint();
-      return;
-    }
-    localStorage.setItem('voice-registration', `${registration.id} ${registration.createdAt}`);
-    follow(registration.rule, 'offered by this page');
-    log('rule offered: answer "Add a Rule?" in beacio');
+    stopError = null;
     paint();
+    try {
+      if (typeof sync.getRegistrations === 'function') {
+        let foreign;
+        try { ({ foreign } = await listConnections(sync, true)); }
+        catch (error) {
+          if (!sameLink()) return;
+          refused = {
+            name: error.name,
+            local: true,
+            message: "Could not check this site's existing background connections. Check beacio's Settings and try again.",
+          };
+          log(`the rule was not offered: ${error.name} ${error.message}`);
+          return;
+        }
+        if (!sameLink()) return;
+        if (foreign) {
+          otherConnection = foreign;
+          if (foreign.rule && !rule) follow(foreign.rule, 'offered earlier on this site, maybe by another page');
+          refused = { name: 'OriginConflict', local: true, message: OTHER_SITE_MSG };
+          log('the rule was not offered: another page on this site already holds a background connection');
+          return;
+        }
+        otherConnection = null;
+      }
+      if (!sameLink()) return;
+      // The rule writes its values in turn, from the first ("start"): have the board not recording when it begins.
+      if (board) send(STOP).catch(() => {});
+      const init = {
+        deviceId: targetDevice.id,
+        rule: {
+          when: { characteristic: targetNotify, dataPrefix: Device.tapFilter.dataPrefix, mask: Device.tapFilter.mask },
+          send: { characteristic: targetWrite, values: [START, STOP] },
+          stop: { afterWrites: RULE_MAX_WRITES, afterDuration: RULE_MAX_DURATION_MS },
+          setup: [
+            { characteristic: targetWrite, value: Device.writes.tapOn() },
+            { characteristic: targetWrite, value: Device.writes.coding(chosen) },
+          ],
+          name: 'Tap to record',
+        },
+      };
+      let registration;
+      try {
+        registration = await sync.requestBackgroundConnection(init);
+        notEnabled = false;
+      } catch (error) {
+        if (!sameLink()) return;
+        if (isNotEnabled(error)) notEnabled = true;
+        if (error.name === 'SecurityError') log('the offer needs a fresh tap: tap the button again');
+        else {
+          refused = { name: error.name, message: String(error.message) };
+          log(`the rule was not offered: ${error.name} ${error.message}`);
+        }
+        return;
+      }
+      const key = hasValidId(registration) ? `${registration.id} ${registration.createdAt}` : null;
+      if (key) { ownKey = key; writeStore(REG_KEY, key); }
+      ownRegistration = registration;
+      otherConnection = null;
+      follow(registration.rule, 'offered by this page');
+      log('rule offered: answer "Add a Rule?" in beacio');
+    } finally {
+      offering = false;
+      paint();
+    }
   }
 
-  // The person answers in beacio. `state` is the answer (prompt, granted, denied); `active` says whether beacio's
-  // app runs the rule right now. A rule's state replaces a refusal on the rule's line.
+  function unfollow() {
+    if (rule && ruleListener) rule.removeEventListener('change', ruleListener);
+    rule = null;
+    ruleFrom = '';
+    ruleListener = null;
+  }
+
   function follow(status, from) {
-    if (!status) return;
+    if (!status || (rule === status && ruleFrom === from)) return;
+    unfollow();
     rule = status;
     ruleFrom = from;
     refused = null;
-    status.addEventListener('change', () => {
+    ruleListener = () => {
       refused = null;
       log(`rule ${status.state}, ${status.active ? 'active' : 'not active'}`);
       paint();
-    });
+    };
+    status.addEventListener('change', ruleListener);
     log(`rule ${status.state}, ${status.active ? 'active' : 'not active'} (${from})`);
   }
 
-  // A site has one background connection. After a reload, follow the rule it already has.
-  ruleApi()?.getRegistrations?.().then((list) => {
-    const found = list.find((r) => r.type === 'connection' && r.rule);
-    const mine = found && localStorage.getItem('voice-registration') === `${found.id} ${found.createdAt}`;
-    if (found && !rule) follow(found.rule, mine ? 'offered by this page' : 'offered earlier on this site, maybe by another page');
+  async function syncRegistrations({ passive = false } = {}) {
+    const sync = ruleApi();
+    if (typeof sync?.getRegistrations !== 'function') return;
+    const { mine, foreign } = await listConnections(sync, !passive || hasOwnRecord());
+    if (mine) {
+      ownRegistration = mine;
+      ownKey = `${mine.id} ${mine.createdAt}`;
+      otherConnection = null;
+      stopError = null;
+      if (mine.rule) follow(mine.rule, 'offered by this page');
+      else unfollow();
+    } else if (foreign) {
+      adoptForeign(foreign);
+    } else if (hasOwnRecord() || otherConnection || rule) {
+      clearOwnState();
+    }
     paint();
-  }).catch(() => {});
+  }
 
-  // -------------------------------------------------------------------------------------------------------------
+  syncRegistrations({ passive: true }).catch(() => {});
+  window.addEventListener('beacio:extension:ready', () => {
+    notEnabled = false;
+    syncRegistrations({ passive: true }).catch(() => {});
+    paint();
+  });
+
   // Notifications
-  // -------------------------------------------------------------------------------------------------------------
 
   function onValue(event) {
     const v = event.target.value;
@@ -209,8 +398,16 @@
     lastDelivery = performance.now();
     if (pendingTap && time - pendingTap.time > 1500) settleTap();
     const events = Device.parse(bytes);
-    recorder.push(time, late, events);
-    if (recorder.current && recorder.current.wallStart === undefined) recorder.current.wallStart = Date.now() - late;
+    for (const e of events) {
+      recorder.push(time, late, [e]);
+      if (recorder.current) {
+        if (recorder.current.wallStart === undefined) recorder.current.wallStart = Date.now() - late;
+        if (pendingOverflow) {
+          recorder.current.overflow = true;
+          pendingOverflow = false;
+        }
+      }
+    }
     for (const e of events) {
       if (e.kind === 'tap') onTap(time, late);
       else if (e.kind === 'microphone') setBoard(e.streaming, time);
@@ -219,9 +416,10 @@
   }
 
   function onOverflow(event) {
-    const n = event.detail && event.detail.lostCount;
-    log(`beacio could not keep ${n === undefined ? 'some (count not reported)' : n} values while the page was paused`);
+    const n = event.detail?.lostCount;
+    log(`beacio could not keep ${n == null ? 'some (count not reported)' : n} values while the page was paused`);
     if (recorder.current) recorder.current.overflow = true;
+    else pendingOverflow = true;
   }
 
   function setBoard(streaming, time) {
@@ -278,18 +476,26 @@
     recorder,
     connect,
     attach,
+    stop,
     offerRule,
+    clearOverflow,
     log,
     clock,
     linked,
+    canStop,
+    setupReason,
     ruleActive,
     ruleApi,
     get device() { return device; },
     get attaching() { return attaching; },
+    get stopping() { return stopping; },
+    get offering() { return offering; },
     get board() { return board; },
     get rule() { return rule; },
     get ruleFrom() { return ruleFrom; },
+    get otherConnection() { return otherConnection; },
     get refused() { return refused; },
+    get stopError() { return stopError; },
     get chosen() { return chosen; },
     set chosen(c) { chosen = c; },
   };

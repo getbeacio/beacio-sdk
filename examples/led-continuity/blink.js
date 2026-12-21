@@ -8,6 +8,9 @@ export const OFF = Uint8Array.of(0x00);
 // The blink: your commands in turn, one every 2 s. Both modes send exactly this.
 const COMMANDS = [ON, OFF];
 const EVERY_MS = 2000; // beacio's minimum
+// Explicit bounds per run (BackgroundProgramStop): 2 hours, 3600 writes (even: ends on OFF).
+const MAX_DURATION_MS = 2 * 60 * 60 * 1000;
+const MAX_WRITES = MAX_DURATION_MS / EVERY_MS;
 
 // A reconnect can return the very same device. Keep listeners, pending operations and
 // write approval with this connection only.
@@ -117,9 +120,9 @@ export async function switchOff(link) {
   return true;
 }
 
-// Background: all pages at this origin share one connection. Use a dedicated origin
-// and one tab. The API lists neither the program nor the device, and a replacement
-// can reuse the ID. Check the registration again before removing it.
+// Background: all pages at this origin share one background connection. Use one tab.
+// The API lists neither the program nor the device, and a replacement can reuse the
+// ID. Check the registration again before removing it.
 const path = location.pathname.replace(/\/index\.html$/, '/');
 const key = 'beacio.led-blink.' + path;
 const settings = 'Check this site’s background settings in beacio.';
@@ -293,6 +296,10 @@ export function startBackgroundBlinking(signal) {
         cycle: {
           frames: COMMANDS.map((command) => Array.from(command)),
           timer: { cadence: 'uniform', everyMs: EVERY_MS },
+        },
+        stop: {
+          afterDurationMs: MAX_DURATION_MS,
+          afterWrites: MAX_WRITES,
         },
       },
     }).catch(error => {
