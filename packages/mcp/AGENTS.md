@@ -2,14 +2,14 @@
 
 Use the local MCP server to build, adapt and debug Bluetooth Low Energy web apps. Safari has no native Web Bluetooth. beacio supplies `navigator.bluetooth` on iPhone and iPad and offers background features and GATT peripheral mode. Standard BLE requires no SDK or website pass.
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`. Use the configuration below once npm lists 2.2.5.
 
 ```json
 {
   "mcpServers": {
     "beacio": {
       "command": "npx",
-      "args": ["--yes", "--package=@beacio/mcp@2.2.4", "beacio-mcp"]
+      "args": ["--yes", "--package=@beacio/mcp@2.2.5", "beacio-mcp"]
     }
   }
 }

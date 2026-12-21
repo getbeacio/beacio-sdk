@@ -4,6 +4,13 @@
  */
 export const CHANGELOG_TEXT = `# Beacio Changelog
 
+## 2.2.5 (source, December 2026)
+
+### App / Safari extension
+- Writes to a device no longer fail after 10 seconds on iPhones where iOS wrongly reports that the device's buffer is full.
+- Looking up two parts of a device at the same time no longer reports one of them as missing.
+- A stopped device with no rule reads Stopped, with Turn On.
+
 ## 2.2.4 (source, December 2026)
 
 Check the published release separately. A version in source cannot establish availability on npm or the App Store.

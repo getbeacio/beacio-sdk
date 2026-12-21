@@ -132,7 +132,8 @@ export interface QueueOverflowEvent {
  * fields differ accordingly; do not conflate the two.
  *
  * Each field is `undefined` only if the native bridge omitted it from the
- * signal (a forward-compat guard); a conforming bridge always supplies all four.
+ * signal (a forward-compat guard). A gap after a long lock supplies none of the
+ * counts (all `undefined`); an overflow of beacio's own queue supplies all four.
  *
  * @see {@link BeacioDevice.onCharacteristicOverflow}
  */

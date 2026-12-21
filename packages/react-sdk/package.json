@@ -1,6 +1,6 @@
 {
   "name": "@beacio/react",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "description": "React hooks for Bluetooth Low Energy \u2014 useDevice, useScan, useProfile. Real-time BLE data in React",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
@@ -31,7 +31,7 @@
     "prepublishOnly": "npm run build && npm run typecheck && node ../../scripts/ci/local/npm-prepublish-check.mjs --self"
   },
   "peerDependencies": {
-    "@beacio/core": "^2.2.4",
+    "@beacio/core": "^2.2.5",
     "react": ">=16.8.0",
     "react-dom": ">=16.8.0"
   },
@@ -44,7 +44,7 @@
     "@types/web-bluetooth": "^0.0.22",
     "react": "^19.3.0",
     "react-dom": "^19.3.1",
-    "typescript": "7.1.0-dev.20261202.1",
+    "typescript": "7.1.2",
     "tsdown": "0.23.8",
     "vitest": "5.1.2"
   },

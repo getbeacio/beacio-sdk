@@ -2,6 +2,10 @@
 
 All notable changes to `@beacio/react` will be documented in this file.
 
+## 2.2.5
+
+- No changes to the SDK. Released with the beacio app 2.2.5.
+
 ## 2.2.4
 
 - Lockstep with App Store 2.2.4; every published `@beacio/*` package moves together.

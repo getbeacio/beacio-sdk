@@ -2,6 +2,10 @@
 
 All notable changes to `@beacio/mcp` will be documented in this file.
 
+## 2.2.5
+
+- No changes to the SDK. Released with the beacio app 2.2.5.
+
 ## 2.2.4
 
 - The CLI accepts `--help` and `-h` for every command. With `--json` read one result, including structured errors. Exit 0 includes review findings, 1 means error findings or failure, and 2 means invalid usage. MCP errors include the same code, remedy, retry guidance and documentation link. Tool schemas reject unexpected fields.

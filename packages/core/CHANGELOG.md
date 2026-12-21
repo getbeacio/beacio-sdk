@@ -2,6 +2,10 @@
 
 All notable changes to `@beacio/core` will be documented in this file.
 
+## 2.2.5
+
+- No changes to the SDK. Released with the beacio app 2.2.5.
+
 ## 2.2.4
 
 - `@beacio/core/devices` adds an optional `createWriteSession` for documented SwitchBot commands.

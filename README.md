@@ -39,7 +39,13 @@ await char.startNotifications();
 While Safari is in the background, iOS pauses the page. beacio keeps the values
 it receives, up to a limit per tab, and the page gets them in order, one event
 each, when it runs again. If beacio had to drop values, the characteristic fires
-a `beacio:overflow` event. If reported, `detail.lostCount` counts values beacio
+a `beacio:overflow` event. After a longer lock, iOS may stop beacio's own
+listening while the beacio app keeps the device connected. The values the device
+sends meanwhile are not kept unless the site has a background registration for
+the device. When the page runs again, each characteristic that missed values
+fires one `beacio:overflow` event without `detail.lostCount` (the number is
+unknown), between the values from before the gap and the new ones. If reported,
+`detail.lostCount` counts values beacio
 dropped before the page could receive them, a value dropped to make room for a
 newer value of the same characteristic included. `event.timeStamp` is when
 beacio received each value, on the page's `performance.now()` clock, so a page

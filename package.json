@@ -44,13 +44,10 @@
     "swc-loader": "^0.2.6",
     "terser-webpack-plugin": "^5.6.1",
     "tsrs": "7.1.0-beta.tsrs2",
-    "typescript": "7.1.0-dev.20261202.1",
+    "typescript": "7.1.2",
     "vite": "8.4.1",
     "vitest": "5.1.2",
     "webpack": "^5.113.0",
     "webpack-cli": "^7.3.2"
-  },
-  "overrides": {
-    "typescript": "$typescript"
   }
 }

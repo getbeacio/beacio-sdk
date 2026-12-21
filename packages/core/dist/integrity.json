@@ -1,9 +1,9 @@
 {
-  "version": "2.2.4",
+  "version": "2.2.5",
   "sourceFingerprint": {
     "algo": "sha384",
     "inputs": "src/** + tsdown.config.ts + tsdown.browser.config.ts + tsdown.browser-auto.config.ts + tsconfig.build.json + tsconfig.json + ../tsconfig.base.json",
-    "digest": "ShALdNanpOd5abrX2QN1RZAF9XqgJNpR38/MK0vl8TyDmKk10YDFvgiA31K32Fh0"
+    "digest": "wRwTFs+kfRPjdIbocL9EZdVki3zxCkIraQk4lrykZCv51GAUEreBALNh9sasNZ0N"
   },
   "entries": {
     "auto.mjs": {

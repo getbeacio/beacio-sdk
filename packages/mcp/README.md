@@ -8,14 +8,14 @@ beacio also lets your page request a connection while Safari is hidden, deliver 
 
 The [quickstart](https://beacio.com/docs-md/quickstart.md) works on its own. For a local MCP client with stdio support, add this entry to its configuration.
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`. Use the configuration below once npm lists 2.2.5.
 
 ```json
 {
   "mcpServers": {
     "beacio": {
       "command": "npx",
-      "args": ["--yes", "--package=@beacio/mcp@2.2.4", "beacio-mcp"]
+      "args": ["--yes", "--package=@beacio/mcp@2.2.5", "beacio-mcp"]
     }
   }
 }
