@@ -1,6 +1,6 @@
 import type { BannerOptions } from '../banner';
 import { resolveStrings } from '../i18n';
-import { esc, fill } from './content';
+import { createRoot, esc, fill, isolate } from './content';
 
 // REQ-PRD-03 AC5: once-only success toast. Set on the first load that observes the
 // 'active' transition so returning users get the fast path (no banner, no toast).
@@ -36,16 +36,13 @@ export function showReadyToast(options: BannerOptions): HTMLElement | null {
 
   const operatorName = options.operatorName || document.title || window.location.hostname;
   // REQ-SDK-07: localized success-toast copy (explicit lang > navigator.language >
-  // English), with `{operator}` filled by the resolved operator name.
+  // English), with the names the sheet has.
   const t = resolveStrings({ lang: options.lang, strings: options.strings });
-  const el = document.createElement('div');
-  el.id = 'beacio-banner';
-  el.dataset.beacioState = 'active';
-  el.innerHTML = `
+  const el = createRoot('beacio-banner', t, `
 <style>
 #bc-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;
   max-width:420px;width:calc(100% - 32px);background:#14793a;color:#fff;border-radius:14px;
-  padding:14px 16px;display:flex;align-items:center;gap:12px;
+  padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:start;
   font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
   box-shadow:0 6px 20px rgba(0,0,0,.2);animation:bc-tu .3s ease-out}
 @keyframes bc-tu{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -56,9 +53,10 @@ export function showReadyToast(options: BannerOptions): HTMLElement | null {
 </style>
 <div id="bc-toast" role="status">
   <svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-  <span class="bc-toast-tx">${esc(fill(t.readyToast, operatorName))}</span>
-  <button id="bc-toast-x" aria-label="Dismiss">&times;</button>
-</div>`;
+  <span class="bc-toast-tx">${esc(fill(t.readyToast, { operator: isolate(operatorName, t), device: isolate(options.deviceName ?? '', t) }))}</span>
+  <button id="bc-toast-x" aria-label="${esc(t.toastDismiss)}">&times;</button>
+</div>`);
+  el.dataset.beacioState = 'active';
 
   requestAnimationFrame(() => {
     el.querySelector('#bc-toast-x')?.addEventListener('click', () => el.remove());

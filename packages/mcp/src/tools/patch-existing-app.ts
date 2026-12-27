@@ -39,6 +39,6 @@ export function runPatchExistingApp(input: z.infer<typeof patchSchema>): PatchEx
 export const patchExistingAppTool = {
   name: 'beacio_patch_existing_app',
   title: 'Preview minimal edits to an existing BLE app',
-  description: 'Inspect one local source file for missing grants and stale Safari setup guidance. Return minimal edits only when supported by the code. Preserves native Web Bluetooth without an SDK. Use the CLI for local projects.',
+  description: 'Inspect one local source file of a Bluetooth web app for missing grants and stale Safari setup guidance. Return minimal edits only when supported by the code. Preserves native Web Bluetooth without an SDK. Use the CLI for local projects.',
   run: runPatchExistingApp,
 };

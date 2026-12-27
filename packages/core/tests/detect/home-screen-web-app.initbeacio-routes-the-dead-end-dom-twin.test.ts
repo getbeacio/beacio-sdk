@@ -221,17 +221,18 @@ describe('initBeacio routes the Home Screen web-app dead end (DOM twin)', () => 
       operatorName: 'Acme Audio'
     });
     const css = bannerEl()!.querySelector('style')!.textContent || '';
-    const rule = /#bc-open-safari-fallback\{([^}]*)\}/.exec(css);
-    expect(rule).not.toBeNull();
-    const decls = rule![1].replaceAll(/\s+/g, '');
+    const declarationsOf = (selector: string) => new RegExp(`${selector}\\{([^}]*)\\}`).exec(css)?.[1].split(';');
     // A URL is ONE unbreakable token under the default `overflow-wrap: normal`, and
-    // #bc-s declares only overflow-y (so overflow-x computes to auto). Without these
-    // two declarations a realistic 73-character integrator URL overruns the 380px content
+    // #bc-s declares only overflow-y (so overflow-x computes to auto). Without this
+    // declaration a realistic 73-character integrator URL overruns the 380px content
     // box of a 390px phone viewport and the sheet scrolls sideways — defeating the one
-    // recovery this state says always works. jsdom does no layout, so the RULE is the
-    // only thing a unit test can pin; the 390px arm lives in the Playwright spec.
-    expect(decls).toContain('overflow-wrap:anywhere');
-    expect(decls).toContain('word-break:break-all');
+    // recovery this state says always works. The address is a box of its own, no wider than the
+    // line, so one that fits a line moves there whole; `word-break: break-all` would tear it and
+    // the words around it. jsdom does no layout: Tests/e2e-popup/sdk-surfaces-layout.spec.ts
+    // measures the lines in a browser.
+    expect(declarationsOf('#bc-open-safari-fallback')).toContain('overflow-wrap:anywhere');
+    expect(declarationsOf('#bc-open-safari-fallback bdi')).toEqual(['display:inline-block', 'max-width:100%']);
+    expect(css).not.toContain('break-all');
   });
 
   // ── AC10: `banner: { mode: 'banner' }` must not reopen the install loop ─────

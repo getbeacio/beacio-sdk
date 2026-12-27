@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // AIDEV-NOTE: W15 (SRI-01) — regenerate `packages/core/dist/integrity.json`,
-// the committed SRI content-hash table for the two SRI-pinnable `@beacio/core`
-// browser bundles (`auto.mjs`, `browser-auto.global.js`).
+// the committed SRI content-hash table of the `@beacio/core` browser bundles a page can load
+// with an `integrity` value: `auto.mjs`, `browser-auto.global.js` and each
+// `browser-auto.<tag>.global.js`.
 //
 // This file is REGENERATED at build + publish time — the committed copy in the
 // repo is the LATEST deterministic build's hashes. Drift of the committed copy is
@@ -32,6 +33,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
+import { languageBundle, packTags } from './language-packs.mjs';
 import { computeCoreSourceFingerprint, fingerprintConfigFiles } from './source-fingerprint.mjs';
 
 const __dirname_self = import.meta.dirname;
@@ -39,7 +41,7 @@ const ROOT = path.resolve(__dirname_self, '..');
 const DIST = path.join(ROOT, 'dist');
 const PKG_JSON = path.join(ROOT, 'package.json');
 
-const ENTRIES = ['auto.mjs', 'browser-auto.global.js'];
+const ENTRIES = ['auto.mjs', 'browser-auto.global.js', ...packTags.map(languageBundle)];
 
 const pkg = JSON.parse(readFileSync(PKG_JSON, 'utf8'));
 

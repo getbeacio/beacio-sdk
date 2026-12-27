@@ -254,6 +254,8 @@ describe('BLE source bindings', () => {
   it.each([
     ['useSync().requestBackgroundConnection(opts)', ['connection']],
     ['const {requestBackgroundConnection: keep} = useSync(); keep({deviceId, program})', ['connection', 'programs']],
+    ['useSync().declareProgram(opts)', ['programs']],
+    ['const {declareProgram: arm} = useSync(); arm(opts)', ['programs']],
     ['const api = useSync(); api.registerCharacteristicNotifications(opts)', ['notifications']],
     ['const {registerBeaconScanning: alerts} = useSync(); alerts(opts)', ['beacons']],
     ['const {registerBeaconScanning} = useSync(); registerBeaconScanning(opts)', ['beacons']],
@@ -263,7 +265,7 @@ describe('BLE source bindings', () => {
   });
 
   it.each([
-    'useBackgroundSync().declareProgram({})',
+    'useBackgroundSync().nonexistent({})',
     'const {registerBeaconScanning} = useBackgroundSync(); other.registerBeaconScanning()',
     'const {requestBackgroundConnection: keep} = useBackgroundSync(); function show(keep) {keep({program});}',
     'const api = useBackgroundSync(); api.requestPermission(); api.list();',

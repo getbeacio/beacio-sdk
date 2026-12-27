@@ -2,7 +2,7 @@
 
 [Review a static build for Safari](README.md#review-a-static-build-for-safari)
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
 
 If `preview` is listed, run `beacio preview --json` with that same launcher. While `hostingEnabled` is false, use offline review and an [authorized HTTPS handoff](SHARE.md). Stop before reserving a project.
 

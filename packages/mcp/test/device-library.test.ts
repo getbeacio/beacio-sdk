@@ -138,5 +138,5 @@ describe('device facts supplied to agents', () => {
     const invalid = local('private-device');
     expect(invalid.status).toBe(2);
     expect(invalid.stdout + invalid.stderr).not.toContain('private-device');
-  }, 20_000);
+  });
 });

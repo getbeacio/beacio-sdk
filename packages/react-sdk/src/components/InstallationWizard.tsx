@@ -1,25 +1,26 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { SETUP_URL, BEACIO_EVENTS } from '@beacio/core';
-// REQ-PRD-03: reuse the SINGLE canonical onboarding copy block authored in
-// @beacio/core/detect so the web banner and this react wizard never drift on the
-// decisive every-website grant in Safari's extension settings + the first-scan
-// Bluetooth prompt. The privacy heading and default privacy text come from the
-// same English pack, so the wizard and the install sheet show the
-// same English privacy copy.
+// REQ-PRD-03: every text comes from the language pack of @beacio/core/detect, so the
+// web banner and this react wizard never drift on the decisive every-website grant in
+// Safari's extension settings, the first-scan Bluetooth prompt and the privacy text.
 // The return record (`beacio_return`) is core's: the wizard saves and reads it through
 // saveReturnContext / getReturnContext, and removes it with forgetReturnContext once the
 // extension is active (so an app that never runs initBeacio removes it too).
 import {
-  EN_STRINGS,
-  SETUP_STEPS,
+  fillSlots,
   forgetReturnContext,
   getReturnContext,
+  isolateName,
   saveReturnContext,
+  scriptLineHeight,
 } from '@beacio/core/detect';
+import type { ResolveStringsOptions } from '@beacio/core/detect';
+import { useStrings } from '../hooks/useStrings';
 import { ExtensionDetector } from '../core/ExtensionDetector';
 import type { ExtensionInstallState } from '../core/ExtensionDetector';
 
-interface InstallationWizardProps {
+/** `lang` and `strings` choose the words, as in showInstallBanner of @beacio/core/detect. */
+interface InstallationWizardProps extends ResolveStringsOptions {
   onComplete?: () => void;
   onInstalledInactive?: () => void;
   /** Preferred onboarding URL override */
@@ -46,7 +47,7 @@ interface InstallationWizardProps {
   body?: string;
   /**
    * REQ-SDK-11: privacy body override (the medical-market trust line); defaults to
-   * `EN_STRINGS.privacyBody` from @beacio/core/detect.
+   * the language pack's `privacyBody`.
    */
   privacyBody?: string;
   className?: string;
@@ -94,7 +95,10 @@ export function InstallationWizard({
   body,
   privacyBody,
   className,
+  lang,
+  strings,
 }: InstallationWizardProps) {
+  const t = useStrings({ lang, strings });
   const [installState, setInstallState] = useState<ExtensionInstallState>('not-installed');
   const [isChecking, setIsChecking] = useState(true);
   const [dismissed, setDismissed] = useState(false);
@@ -102,7 +106,7 @@ export function InstallationWizard({
   const [copied, setCopied] = useState(false);
   const [detector] = React.useState(() => new ExtensionDetector());
 
-  const displayName = operatorName || (typeof document !== 'undefined' ? document.title : '') || 'this website';
+  const displayName = operatorName || (typeof document !== 'undefined' ? document.title : '');
 
   // REQ-SDK-11 (tier-2 co-brand): resolve the optional theme. The accent defaults
   // to the beacio blue (#006edb, white text at WCAG AA) and is the only source of
@@ -116,12 +120,16 @@ export function InstallationWizard({
   const themedButtonStyle: React.CSSProperties = { ...buttonStyle, background: accent };
   const themedStepNumStyle: React.CSSProperties = { ...stepNumStyle, background: accent };
   const themedReturnStyle: React.CSSProperties = { ...returnStyle, color: accent };
-  // The lead body copy: a top-level `body` override wins, else the default copy
-  // (now device-aware when a deviceName is supplied).
-  const bodyText =
-    body ||
-    `To connect to your device, ${displayName}${deviceName ? ` needs to reach your ${deviceName} and` : ''} needs the Beacio Safari extension.`;
-  const privacyText = privacyBody || EN_STRINGS.privacyBody;
+  // A page with neither a name nor a title gets sentences of its own: a phrase like
+  // "this website" in a name's slot has the wrong grammatical case in many languages.
+  const { wizard } = t.components;
+  const named = displayName ? { ...wizard, returnCta: t.returnCta, clipboardHint: t.clipboardHint } : wizard.unnamed;
+  const names = { operator: isolateName(displayName, t), device: isolateName(deviceName ?? '', t) };
+  const line = scriptLineHeight(t);
+  // The lead body copy: a top-level `body` override wins, else the pack's copy,
+  // which names the device when a deviceName is supplied.
+  const bodyText = body || fillSlots(deviceName ? named.bodyWithDevice : named.body, names);
+  const privacyText = privacyBody || t.privacyBody;
 
   useEffect(() => {
     const checkInstallation = async () => {
@@ -176,7 +184,7 @@ export function InstallationWizard({
   if (installState === 'active' || dismissed) {return null;}
 
   return (
-    <div className={className} style={overlayStyle} data-beacio-wizard="" data-beacio-state={installState}>
+    <div className={className} style={{ ...overlayStyle, ...line }} lang={t.lang} dir={t.dir} data-beacio-wizard="" data-beacio-state={installState}>
       <div style={sheetStyle} onClick={(e) => e.stopPropagation()} data-beacio-wizard-sheet="">
         <div style={handleBarStyle} data-beacio-wizard-handle="" />
 
@@ -191,18 +199,18 @@ export function InstallationWizard({
               </svg>
             )}
           </div>
-          <div style={titleStyle} data-beacio-wizard-title="">Bluetooth Required</div>
+          <div style={titleStyle} data-beacio-wizard-title="">{wizard.title}</div>
         </div>
 
-        <div style={bodyStyle} data-beacio-wizard-body="">
+        <div style={{ ...bodyStyle, ...line }} data-beacio-wizard-body="">
           {bodyText}
         </div>
 
         {/* REQ-PRD-03: the real tapped sequence, each grant with its "why" — the
-            every-website grant + the first-scan Bluetooth prompt — reused from @beacio/core/detect. */}
+            every-website grant + the first-scan Bluetooth prompt — from the pack. */}
         <ol style={stepsStyle} data-beacio-wizard-steps="">
-          {SETUP_STEPS.map((s, i) => (
-            <li key={s.label} style={stepStyle}>
+          {t.steps.map((s, i) => (
+            <li key={s.label} style={{ ...stepStyle, ...line }}>
               <span style={themedStepNumStyle} aria-hidden="true">{i + 1}</span>
               <span style={stepLabelStyle}>{s.label}</span>
               <span style={stepWhyStyle}>{s.why}</span>
@@ -211,42 +219,42 @@ export function InstallationWizard({
         </ol>
 
           <button type="button" style={themedButtonStyle} onClick={handleInstall} data-beacio-wizard-action="">
-          {installState === 'installed-inactive' ? 'Finish Safari Setup' : 'Start Setup'}
+          {installState === 'installed-inactive' ? wizard.finishSetup : t.buttonText}
           </button>
 
         {/* REQ-PRD-03 AC4: VISIBLE, origin-correct return affordance. */}
         <a style={themedReturnStyle} href={getReturnContext().url} data-beacio-wizard-return="">
-          Return to {displayName}
+          {fillSlots(named.returnCta, names)}
         </a>
         {copied && (
           <p style={clipboardNoteStyle} data-beacio-wizard-clipboard-note="">
-            Link also copied — paste it into Safari if this link does not reopen {displayName}.
+            {fillSlots(named.clipboardHint, names)}
           </p>
         )}
 
         {/* REQ-SDK-11 AC3: co-brand (themed) prompts show VISIBLE trust surfaces in
             place of the collapsed <details> (the privacy text appears once) —
-            the medical-market privacy reassurance (EN_STRINGS.privacySummary) +
+            the medical-market privacy reassurance (the pack's privacySummary) +
             a no-affiliation microcopy line. Neutral install-path framing only
             (no App-Store-approved/cleared/audited claims). */}
         {themed ? (
           <>
-            <p style={visiblePrivacyStyle} data-beacio-wizard-privacy="">
-              {EN_STRINGS.privacySummary} — {privacyText}
+            <p style={{ ...visiblePrivacyStyle, ...line }} data-beacio-wizard-privacy="">
+              {fillSlots(t.privacyLine, { summary: t.privacySummary, body: privacyText })}
             </p>
-            <p style={noAffiliationStyle} data-beacio-wizard-noaffiliation="">
-              Beacio is an independent Safari extension and is not affiliated with the device maker.
+            <p style={{ ...noAffiliationStyle, ...line }} data-beacio-wizard-noaffiliation="">
+              {t.notAffiliated}
             </p>
           </>
         ) : (
           <details style={detailsStyle} data-beacio-wizard-details="">
-            <summary style={summaryStyle}>{EN_STRINGS.privacySummary}</summary>
-            <p style={detailsTextStyle}>{privacyText}</p>
+            <summary style={summaryStyle}>{t.privacySummary}</summary>
+            <p style={{ ...detailsTextStyle, ...line }}>{privacyText}</p>
           </details>
         )}
 
         <button type="button" style={dismissStyle} onClick={handleDismiss} data-beacio-wizard-dismiss="">
-          Not now
+          {t.dismiss}
         </button>
       </div>
     </div>
@@ -270,8 +278,12 @@ const sheetStyle: React.CSSProperties = {
   background: '#fff',
   borderRadius: '16px 16px 0 0',
   padding: '12px 24px 34px',
-  maxWidth: 420,
+  boxSizing: 'border-box',
+  maxWidth: 468,
   width: '100%',
+  maxHeight: '90%',
+  overflowY: 'auto',
+  textAlign: 'start',
 };
 
 const handleBarStyle: React.CSSProperties = {
@@ -320,16 +332,16 @@ const stepsStyle: React.CSSProperties = {
 };
 
 const stepStyle: React.CSSProperties = {
-  position: 'relative',
-  padding: '0 0 12px 30px',
+  display: 'grid',
+  gridTemplateColumns: '30px 1fr',
+  alignItems: 'baseline',
+  padding: '0 0 12px',
   fontSize: 14,
   lineHeight: 1.4,
 };
 
 const stepNumStyle: React.CSSProperties = {
-  position: 'absolute',
-  left: 0,
-  top: 0,
+  gridColumn: 1,
   width: 20,
   height: 20,
   borderRadius: '50%',
@@ -342,13 +354,13 @@ const stepNumStyle: React.CSSProperties = {
 };
 
 const stepLabelStyle: React.CSSProperties = {
-  display: 'block',
+  gridColumn: 2,
   fontWeight: 600,
   color: '#1c1c1e',
 };
 
 const stepWhyStyle: React.CSSProperties = {
-  display: 'block',
+  gridColumn: 2,
   color: '#636366',
   marginTop: 2,
 };

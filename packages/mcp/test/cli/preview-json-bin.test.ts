@@ -91,7 +91,7 @@ describe.runIf(existsSync(entry))('beacio preview --json binary', () => {
       next: { action: 'review', argv: ['beacio', 'preview', '<directory>', '--json'] },
       exitCodes: { success: 0, failure: 1 },
     });
-  }, 50_000);
+  });
 
   it('keeps new projects unavailable without creating settings or inferring consent', () => {
     expect(run(['preview', 'list', '--json'], true)).toMatchObject({
@@ -109,7 +109,7 @@ describe.runIf(existsSync(entry))('beacio preview --json binary', () => {
       });
     }
     expect(readdirSync(home)).toEqual([]);
-  }, 50_000);
+  });
 
   it('returns a deterministic offline review without reading a project file', () => {
     const result = run(['preview', 'site', '--json'], true);
@@ -122,7 +122,7 @@ describe.runIf(existsSync(entry))('beacio preview --json binary', () => {
     });
     const spa = run(['preview', '--json', 'site', '--spa'], true);
     expect(spa).toMatchObject({ valid: true, spa: true, uploaded: false, sha256: expect.not.stringMatching(digest) });
-  }, 50_000);
+  });
 
   it('drains long error responses and never includes raw file contents or private values', () => {
     for (let n = 0; n < 600; n++) {
@@ -135,7 +135,7 @@ describe.runIf(existsSync(entry))('beacio preview --json binary', () => {
       issues: expect.arrayContaining([expect.objectContaining({ code: 'credentials', path: 'secret-599-[hidden].txt' })]),
     });
     expect(JSON.stringify(result).length).toBeGreaterThan(65_536);
-  }, 25_000);
+  });
 
   it('refuses unknown arguments, a changed review and all live operations with a valid project file', () => {
     const owner = join(home, '.config/beacio');
@@ -162,5 +162,5 @@ describe.runIf(existsSync(entry))('beacio preview --json binary', () => {
         next: { action: recovery, requiresApproval: args === publish },
       });
     }
-  }, 60_000);
+  });
 });

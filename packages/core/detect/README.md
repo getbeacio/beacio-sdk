@@ -89,6 +89,40 @@ showInstallBanner({
 
 The banner's default CTA opens the guided setup flow at `https://beacio.com/setup` (install → enable the Safari extension → return to your page). Override with `startOnboardingUrl` or `appStoreUrl`.
 
+### Languages
+
+The banner, the ready toast, the error cards and the `@beacio/react` components speak English and every language
+that has a file in
+[`src/detect/i18n`](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/detect/i18n), named by its
+BCP 47 tag. `lang` decides; without it, the browser's language does; without a matching pack, they speak English.
+`zh-TW` finds `zh-Hant`, `zh-Hant-HK` finds `zh-HK`, `es-MX` finds `es-419` and `de-AT` finds `de`.
+
+English and German are part of `@beacio/core/detect`. Every other pack is a chunk of your own build, so no request
+goes to beacio.
+
+- **`initBeacio()`, `@beacio/core/auto` and the React components** load the pack they need.
+- **`showInstallBanner()`, `presentError()` and `resolveStrings()`** cannot wait. Load the pack first:
+
+```js
+import { loadLanguagePack, showInstallBanner } from '@beacio/core/detect';
+
+await loadLanguagePack('fr');
+showInstallBanner({ lang: 'fr', operatorName: 'FitTracker' });
+```
+
+  To keep a language in your main bundle, import `pack` from `@beacio/core/detect/i18n/<tag>` and give it to
+  `registerLanguagePack(pack)`.
+
+- **Script tag.** `dist/browser-auto.global.js` holds English and German and follows the browser's language.
+  `dist/browser-auto.<tag>.global.js` holds English and one language and speaks that one, so load the file of your
+  page's language. `dist/integrity.json` lists the hash of each file.
+- **Your own words.** `strings` replaces single fields of the pack. If they are in a language without a pack, set
+  `lang` and `dir` in `strings` too, so that screen readers and the layout follow.
+- **Your own error message.** `describeError(error, resolveStrings({ lang }).error)` gives the `title` and `body` that
+  `presentError()` shows. `fillSlots(sentence, { operator })` fills the `{operator}` of a pack's sentence, and
+  `isolateName(name, pack)` keeps a Latin name in order inside a right-to-left one. In Urdu and in the
+  Indic scripts the font's line is taller than most line heights: add the style `scriptLineHeight(pack)` to your texts.
+
 ### Headless onboarding (bring-your-own-UI, zero beacio chrome)
 
 For integrators (e.g. a vanilla-JS + jQuery app) that render their own 100%-on-brand "Enable Bluetooth in Safari" card and want **no beacio pixels**. These primitives inject no DOM — you draw the UI, they supply state, the return link, dismissal capping, and the App Store destination. This is the **tier-3** rung of the [embedding ladder](https://beacio.com/docs-md/white-label.md).

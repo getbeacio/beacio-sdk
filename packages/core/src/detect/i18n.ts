@@ -1,52 +1,31 @@
 /**
- * @beacio/detect#i18n — REQ-SDK-07
+ * The words of the install banner, the ready toast and the error card (presentError): one typed
+ * pack per language, and the selection of the pack a call speaks. The English pack is here; every
+ * other language is a file of its own, i18n/<BCP 47 tag>.ts, and pack-delivery.ts says which of
+ * them a bundle holds and which it loads. The words of the @beacio/react components are a second
+ * file per language, i18n/<BCP 47 tag>.components.ts, which the script-tag bundles leave out.
  *
- * The shared localized-string seam for the two user-facing surfaces in
- * @beacio/detect: the install banner (banner.ts) and the branded error
- * presenter (error-presenter.ts). The install banner is the SINGLE end-user
- * onboarding screen that replaces an integrator's third-party-browser alert, and it was
- * hardcoded English — only `text`/`buttonText` were overridable, so an integrator's
- * German users would see English at the make-or-break moment. This
- * module centralises every visible token into a typed string pack, ships a
- * built-in German (`de`) pack alongside the English (`en`) default, and exposes
- * one PURE selector with a documented policy. The German pack lives in
- * `i18n/de.ts`.
+ * Selection: an explicit `lang`, else the language the bundle was built for, each through
+ * lookUpPack; `navigator.language` decides only when there is neither. English when none of them has
+ * a pack. A caller's partial `strings` is then merged over the pack, so an operator can replace one
+ * field in any language.
  *
- * Selection policy (resolveStrings):
- *   1. an explicit BCP-47 `lang` ALWAYS wins (prefix-matched: 'de', 'de-DE',
- *      'de-AT' all select the German pack);
- *   2. else the runtime's `navigator.language` is prefix-matched the same way
- *      (so a German-locale iPhone gets German with zero config);
- *   3. else English.
- * A caller-supplied partial `strings` object then deep-merges OVER the selected
- * pack, so an operator can override one field (e.g. just `buttonText`) without
- * restating the whole pack, in any language.
- *
- * Design constraints (mirroring banner.ts / error-presenter.ts):
- *  - The per-code packs are typed against the ONE `BeacioErrorCode` union in
- *    `../error-taxonomy` (a TYPE-only import — erased at build time). The packs
- *    no longer name Safari's grant control (since 2026-11-12: one wording on
- *    iPhone, iPad and Mac, naming the destination, Safari's extension settings),
- *    so they do not compose `IOS_GRANT_WORDING_CANONICAL` (R-52) any more.
- *    A code added to the taxonomy
- *    fails the compile of each pack's file (this one for EN, `i18n/de.ts` for
- *    DE) until both packs cover it, because each pack is annotated
- *    `LocaleStrings`; that is stronger than the hand-maintained test Record it
- *    replaced, and it fails in src.
- *  - All copy uses neutral install-path framing only — no "App Store approved /
- *    cleared / reviewed" language (feedback_no_app_store_status_claims).
- *  - `{operator}` is the ONLY interpolation token; banner.ts substitutes the
- *    resolved operator name into it (see fill()).
- *
- * SDK has zero external consumers, so adding the `lang`/`strings` seam is a free,
- * non-breaking change (project_sdk_no_consumers).
+ * Rules for the copy:
+ *  - One wording on iPhone, iPad and Mac: it names the destination, Safari's extension settings,
+ *    never a control or a route.
+ *  - Neutral install-path framing only: no "App Store approved / cleared / reviewed".
+ *  - A sentence with something inside it is one string with a `{slot}`: `{operator}`, `{device}`,
+ *    `{address}`, `{guide}`, `{title}`, `{summary}`, `{body}`. The code adds no word, space or
+ *    punctuation of its own.
  */
 
 // The stable code contract, from the single taxonomy. Type-only, so nothing is
 // emitted.
 import type { BeacioErrorCode } from '../error-taxonomy';
-// The German pack (moved to its own module), for PACKS.
-import { DE_STRINGS } from './i18n/de';
+import { components } from './i18n/en.components';
+import type { ComponentStrings } from './i18n/en.components';
+import { BUNDLED_PACKS, BUNDLE_LANG, PACK_LOADERS } from './pack-delivery';
+import { lookUpPack } from './pack-lookup';
 
 /** Funnel-state lead copy: a title + body shown at the top of the bottom sheet. */
 export interface StateCopy {
@@ -68,6 +47,8 @@ export interface ErrorCopy {
 
 /** The error-presenter half of the pack — shared by presentError. */
 export interface ErrorStrings {
+  /** Headline of a card that names the site: `{operator}` is its name, `{title}` the error's title. */
+  heading: string;
   /** Dismiss button label on the error card. */
   dismiss: string;
   /** Retry affordance label (retriable errors only). */
@@ -83,11 +64,14 @@ export interface ErrorStrings {
 }
 
 /**
- * The complete visible-string surface of @beacio/detect. The built-in `en`/`de`
- * packs both define EXACTLY these keys (i18n.test.ts pins the parity), so a new
- * English-only string cannot silently bypass localization.
+ * Every visible string of @beacio/core/detect, with the language and direction they are written in.
+ * Each pack is annotated with this type, so a pack that lacks a string does not compile.
  */
 export interface LocaleStrings {
+  /** BCP 47 tag of the language, set as `lang` on every surface so that a screen reader and the font choice follow it. */
+  lang: string;
+  /** Writing direction, set as `dir` on every surface: the page around it can have the other one. */
+  dir: 'ltr' | 'rtl';
   /** Primary CTA label on the not-installed sheet + the lightweight bar. */
   buttonText: string;
   /** Sheet soft-dismiss ("Not now") label — short suppression (REQ-PRD-08). */
@@ -129,23 +113,26 @@ export interface LocaleStrings {
   /** Label of the `x-safari-` CTA on the Home Screen web-app sheet. */
   openInSafari: string;
   /**
-   * Lead-in for the copy/paste fallback line, rendered immediately before
-   * the page address. The `x-safari-` scheme can silently no-op inside a web app,
-   * so the address itself is always VISIBLE and the sheet never dead-ends.
+   * The copy/paste fallback line; `{address}` is the page's address. The `x-safari-` scheme can
+   * silently no-op inside a web app, so the address is always visible (appended when a caller's
+   * text has no slot for it) and the sheet never dead-ends.
    */
   openInSafariFallback: string;
   /** "Reload page to re-check" control label. */
   reload: string;
   /** "How does setup work?" <details> summary. */
   howSummary: string;
-  /** "How does setup work?" <details> body (ends with the linked guide phrase). */
+  /**
+   * "How does setup work?" <details> body; `{guide}` is the link whose text is howLink (appended
+   * when a caller's text has no slot for it).
+   */
   howBody: string;
-  /** Linked phrase inside howBody that points at the setup guide. */
+  /** The link to the setup guide, in the `{guide}` slot of howBody. */
   howLink: string;
   /**
    * Privacy heading ("Privacy: Bluetooth data stays on your device"): the
-   * privacy <details> summary, or the start of the visible privacy line on a
-   * themed sheet.
+   * privacy <details> summary, or the `{summary}` of privacyLine on a themed
+   * sheet.
    */
   privacySummary: string;
   /**
@@ -154,51 +141,58 @@ export interface LocaleStrings {
    * or is not sent.
    */
   privacyBody: string;
+  /** The visible privacy line of a themed sheet: `{summary}` is privacySummary, `{body}` the privacy text. */
+  privacyLine: string;
+  /** The line under it on a themed sheet: beacio does not belong to the maker of the device. */
+  notAffiliated: string;
   /** "Still stuck? Open the setup guide" affordance. */
   stillStuck: string;
   /** Lightweight bar banner heading ("Enable Bluetooth"). */
   barTitle: string;
   /** Lightweight bar banner body text. */
   barText: string;
+  /** Accessibility label of the bar's × button. */
+  barClose: string;
   /** Once-only success toast text ("beacio is ready — select Connect …"). */
   readyToast: string;
+  /** Accessibility label of the toast's × button. */
+  toastDismiss: string;
   /** Error-presenter strings (shared with presentError). */
   error: ErrorStrings;
+  /** The words of the @beacio/react components. */
+  components: ComponentStrings;
 }
 
-/**
- * The privacy-policy pointer: fastlane/metadata/en-US/privacy_url.txt without
- * its scheme. tests/detect/privacy-copy.test.ts (a) compares each built-in
- * pack's privacyBody ending with that file.
- */
+/** The privacy policy's address (fastlane/metadata/en-US/privacy_url.txt without its scheme). */
 type PrivacyPolicyPointer = 'beacio.com/privacy';
 
-/**
- * What a BUILT-IN pack must satisfy beyond LocaleStrings: privacyBody
- * ends with a space and the privacy-policy pointer, and privacySummary contains
- * the word "Bluetooth" (intent, decided 2026-11-03: the heading speaks of
- * Bluetooth data, which the privacy policy says stays on the device; see
- * tests/detect/privacy-copy.test.ts (d)). Checked by the compiler
- * (`tsc --noEmit` in `npm run typecheck -w packages/core`) through
- * `satisfies BuiltInPack` on EN_STRINGS (here) and DE_STRINGS (i18n/de.ts);
- * `satisfies` is erased, so it adds no bundle bytes. The type matches that
- * ending and that word as text and nothing else ("No Bluetooth data collected"
- * contains the word). The other words of both fields are checked at runtime by
- * tests/detect/privacy-copy.test.ts, which matches a listed set of word stems
- * as substrings. A pack written without `satisfies BuiltInPack`, a caller's
- * `strings` override and BannerOptions.privacyBody are not checked. Not
- * re-exported from @beacio/core/detect.
- */
-export type BuiltInPack = LocaleStrings & {
-  readonly privacyBody: `${string} ${PrivacyPolicyPointer}`;
-  readonly privacySummary: `${string}Bluetooth${string}`;
-};
+/** What iOS writes for Bluetooth in the languages where it does not write "Bluetooth". */
+interface LocalBluetoothName {
+  th: 'บลูทูธ';
+  'zh-Hans': '蓝牙';
+  'zh-Hant': '藍牙';
+  'zh-HK': '藍牙';
+}
+type BluetoothName<Lang extends string> = 'Bluetooth' | (Lang extends keyof LocalBluetoothName ? LocalBluetoothName[Lang] : never);
 
 /**
- * English (default) pack — the byte-identical source of today's rendered copy.
- * `{operator}` is substituted by banner.ts with the resolved operator name.
+ * What a pack of this package must satisfy beyond LocaleStrings: its own tag, a privacyBody that
+ * ends with the policy's address, and a privacySummary that names Bluetooth as iOS does in that
+ * language, because the promise is about Bluetooth data only. Checked by the compiler through
+ * `satisfies BuiltInPack<'<tag>'>`; tests/detect/privacy-copy.test.ts holds the rejected texts and
+ * tests/detect/language-packs.test.ts the rules no type can state. A caller's `strings` and
+ * BannerOptions.privacyBody are not checked. Not re-exported from @beacio/core/detect.
  */
+export type BuiltInPack<Lang extends string> = LocaleStrings & {
+  readonly lang: Lang;
+  readonly privacyBody: `${string}${' ' | '：'}${PrivacyPolicyPointer}`;
+  readonly privacySummary: `${string}${BluetoothName<Lang>}${string}`;
+};
+
+/** The English pack: the default, and the source every other pack is translated from. */
 export const EN_STRINGS: LocaleStrings = {
+  lang: 'en',
+  dir: 'ltr',
   buttonText: 'Start Setup',
   dismiss: 'Not now',
   dontShowAgain: "Don't show again",
@@ -225,7 +219,7 @@ export const EN_STRINGS: LocaleStrings = {
     },
   },
   steps: [
-    { label: 'Install beacio', why: 'A free one-time companion app from the App Store.' },
+    { label: 'Install beacio', why: 'A free companion app from the App Store. You set it up once.' },
     { label: 'Open the app once', why: 'This adds the beacio extension to Safari.' },
     {
       label: 'Enable in Safari Settings',
@@ -244,18 +238,23 @@ export const EN_STRINGS: LocaleStrings = {
   returnCta: 'Return to {operator}',
   clipboardHint: 'Link also copied — paste it into Safari if this link does not reopen {operator}.',
   openInSafari: 'Open in Safari',
-  openInSafariFallback: 'If nothing happens, copy this address into Safari:',
+  openInSafariFallback: 'If nothing happens, copy this address into Safari: {address}',
   reload: 'Reload page to re-check',
   howSummary: 'How does setup work?',
-  howBody: "beacio uses a one-time companion app to enable its Safari extension. Once beacio is enabled in Safari's extension settings and allowed on every website, Bluetooth works in Safari.",
+  howBody: "beacio uses a companion app, which you set up once, to enable its Safari extension. Once beacio is enabled in Safari's extension settings and allowed on every website, Bluetooth works in Safari. {guide}.",
   howLink: 'See the full setup guide',
   privacySummary: 'Privacy: Bluetooth data stays on your device',
   privacyBody: 'beacio processes all Bluetooth data locally on your device. Details: beacio.com/privacy',
+  privacyLine: '{summary} — {body}',
+  notAffiliated: 'beacio is an independent Safari extension and is not affiliated with the device maker.',
   stillStuck: 'Still stuck? Open the setup guide',
   barTitle: 'Enable Bluetooth',
-  barText: 'Install Beacio, open the app, enable the Safari extension, then return here.',
-  readyToast: 'beacio is ready — select Connect to pair your device with {operator}.',
+  barText: 'Install beacio, open the app, enable the Safari extension, then return here.',
+  barClose: 'Close',
+  readyToast: 'beacio is ready — select Connect to connect your device to {operator}.',
+  toastDismiss: 'Dismiss',
   error: {
+    heading: '{operator} — {title}',
     dismiss: 'Dismiss',
     retry: 'Try again',
     titles: {
@@ -311,22 +310,25 @@ export const EN_STRINGS: LocaleStrings = {
       body: 'Something interrupted the connection. Please try again.',
     },
   },
-} satisfies BuiltInPack;
+  components,
+} satisfies BuiltInPack<'en'>;
 
-/** The built-in packs, keyed by their primary BCP-47 language subtag. */
-const PACKS: Record<string, LocaleStrings> = {
-  en: EN_STRINGS,
-  de: DE_STRINGS,
-};
+/** The packs this page can speak now, by tag. */
+const PACKS: Record<string, LocaleStrings> = {};
 
 /**
- * The primary (language) subtag of a BCP-47 tag, lower-cased: 'de-DE' → 'de',
- * 'EN' → 'en'. Returns '' for an empty/garbage value so the caller falls back.
+ * Adds a language to the ones showInstallBanner, presentError and resolveStrings can speak at once.
+ * The npm package holds English and German; every other language is a file of its own, which
+ * initBeacio loads when it needs it and these functions cannot wait for.
+ *
+ *   import { pack } from '@beacio/core/detect/i18n/<tag>';
+ *   registerLanguagePack(pack);
  */
-function primarySubtag(lang: string | undefined): string {
-  if (!lang || typeof lang !== 'string') {return '';}
-  return lang.split('-', 1).at(0)?.trim().toLowerCase() ?? '';
+export function registerLanguagePack(pack: LocaleStrings): void {
+  PACKS[pack.lang] = pack;
 }
+
+[EN_STRINGS, ...BUNDLED_PACKS].forEach(registerLanguagePack);
 
 /** The runtime UI language, or undefined when navigator is unavailable (SSR). */
 function navigatorLanguage(): string | undefined {
@@ -364,28 +366,37 @@ export type DeepPartial<T> = T extends Array<infer U>
 
 /** Options shared by the banner + error presenter for selecting localized copy. */
 export interface ResolveStringsOptions {
-  /** Explicit BCP-47 language tag. Always wins when its primary subtag is known. */
+  /** Explicit BCP 47 language tag. The browser's language is not looked at, also when `lang` has no pack. */
   lang?: string;
   /** Partial overrides deep-merged over the selected pack (any field, any depth). */
   strings?: DeepPartial<LocaleStrings>;
 }
 
+/** The tag of the pack to speak, of those `available` (the selection in this file's header). */
+function selectPack(lang: string | undefined, available: ReadonlyArray<string>): string {
+  return lookUpPack([lang, BUNDLE_LANG ?? (lang ? undefined : navigatorLanguage())], available);
+}
+
 /**
- * PURE locale selector implementing the REQ-SDK-07 policy:
- *   explicit `lang` (prefix-matched) > navigator.language (prefix-matched) > English,
- * then a partial `strings` override deep-merged over the selected pack.
- *
- * Pure + side-effect-free: it reads navigator.language only when no explicit
- * `lang` is given, and never mutates the built-in packs. An unknown subtag falls
- * through to English (never throws). Returns a fresh object when an override is
- * supplied, else the shared pack reference (so identity checks against EN/DE_STRINGS
- * hold for the no-override path the tests assert).
+ * The strings to speak now: the selected pack of those registered, with `strings` merged over it.
+ * Never throws and never changes a pack. Without `strings` it is the pack object itself.
  */
 export function resolveStrings(options: ResolveStringsOptions = {}): LocaleStrings {
-  const explicit = primarySubtag(options.lang);
-  const selected =
-    (explicit && PACKS[explicit]) ||
-    (PACKS[primarySubtag(navigatorLanguage())]) ||
-    EN_STRINGS;
-  return options.strings ? deepMerge(selected, options.strings) : selected;
+  const pack = PACKS[selectPack(options.lang, Object.keys(PACKS))];
+  return options.strings ? deepMerge(pack, options.strings) : pack;
+}
+
+/**
+ * Loads and registers the pack `lang` (else the browser's language) selects when it is a file of its
+ * own, so that the synchronous functions can speak it. Never rejects: a file that does not load
+ * leaves the packs already here.
+ */
+export async function loadLanguagePack(lang?: string): Promise<void> {
+  const tag = selectPack(lang, Object.keys({ ...PACKS, ...PACK_LOADERS }));
+  if (tag in PACKS) {return;}
+  try {
+    registerLanguagePack((await PACK_LOADERS[tag]()).pack);
+  } catch {
+    /* The banner speaks English. */
+  }
 }

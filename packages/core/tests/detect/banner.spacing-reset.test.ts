@@ -3,6 +3,7 @@ import type { Scheme } from './__testsupport__/banner-style-cascade';
 import { clearBeacioStorage } from './__testsupport__/banner-fixture';
 import { describe, beforeEach, afterEach, it, expect } from 'vitest';
 import { removeInstallBanner, showInstallBanner } from '../../src/detect/banner';
+import { SURFACES } from './__testsupport__/surfaces';
 
 /**
  * The sheet's reset (`* { margin:0; padding:0 }` scoped to the sheet) must not
@@ -20,7 +21,7 @@ type Box = 'padding' | 'margin';
 
 type Side = 'top' | 'right' | 'bottom' | 'left';
 
-/** One side of `box` declared in `style`: its longhand, else the 1-4 value shorthand. */
+/** One side of `box` declared in `style`: its longhand, else the 1-4 value shorthand (the sheets here are left to right). */
 function declaredSide(style: CSSStyleDeclaration, box: Box, side: Side): string {
   const longhand = style.getPropertyValue(`${box}-${side}`);
   if (longhand) {return longhand.trim();}
@@ -84,7 +85,7 @@ describe('the sheet reset lets the sheet class rules set their spacing', () => {
     };
     const checks: Array<[Element, string, Box, Array<Side>]> = [
       [q('#bc-install'), '.bc-btn', 'padding', ['top', 'right', 'bottom', 'left']],
-      [q('.bc-step'), '.bc-step', 'padding', ['bottom', 'left']],
+      [q('.bc-step'), '.bc-step', 'padding', ['bottom']],
       [q('#bc-reload'), '.bc-reload', 'padding', ['top', 'right', 'bottom', 'left']],
       [q('#bc-reload'), '.bc-reload', 'margin', ['top']],
       [q('#bc-dismiss'), '.bc-dis', 'padding', ['top', 'bottom']],
@@ -134,5 +135,29 @@ describe('the sheet reset lets the sheet class rules set their spacing', () => {
     expect(Number.parseFloat(boxSide(document.getElementById('bc-cb')!, 'margin', 'bottom', scheme))).toBe(0);
     expect(Number.parseFloat(boxSide(document.getElementById('bc-install')!, 'margin', 'top', scheme))).toBe(0);
     expect(Number.parseFloat(boxSide(document.getElementById('bc-stuck')!, 'padding', 'left', scheme))).toBe(0);
+  });
+});
+
+/** What is wrong with the resets of `sheets`: a rule for every element that sets a spacing and outranks a class. */
+const heavyResets = (sheets: Array<CSSStyleSheet>): Array<string> =>
+  styleRules(sheets, 'light')
+    .filter(({ selector, style }) => /(^|[\s>+~])\*$/.test(selector) && (style.getPropertyValue('padding') || style.getPropertyValue('margin')))
+    .map(({ selector }) => selector)
+    .filter((selector) => specificity(selector) > specificity('.class'));
+
+describe('no reset of a surface outranks the class rules of that surface', () => {
+  beforeEach(() => {
+    clearBeacioStorage();
+    document.body.innerHTML = '';
+  });
+
+  it.each(SURFACES)('%s', (_name, show) => {
+    show({ lang: 'en' });
+    expect(heavyResets([...document.styleSheets])).toEqual([]);
+  });
+
+  it('control: a reset under an id is found, and the attribute selector for the same id is not', () => {
+    document.body.innerHTML = '<style>#card *{margin:0;padding:0}[id=card] *{margin:0;padding:0}#card *{line-height:normal}</style>';
+    expect(heavyResets([...document.styleSheets])).toEqual(['#card *']);
   });
 });

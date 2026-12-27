@@ -50,7 +50,7 @@ describe('beacio app', () => {
       if (command[0] === 'check') {expect(result.stdout).toContain('[found] curtain');}
     }
     expect(readFileSync(join(root, 'index.html'), 'utf8')).toBe(sourceTemplate());
-  }, 50_000);
+  });
 
   it('preserves existing projects, linked destinations and project instructions', () => {
     const original = join(root, 'AGENTS.md');

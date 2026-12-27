@@ -26,6 +26,7 @@ import { describe, expect, it } from 'vitest';
 // Node builtins; typed by @types/node through tests/tsconfig.json.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { packTags } from '../scripts/language-packs.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -56,7 +57,7 @@ function distScripts(): Array<string> {
   return out.sort();
 }
 
-/** The JS files package.json publishes by name, plus browser.global.js (tsdown.browser.config.ts). */
+/** The JS files package.json publishes by name (its one pattern is the language packs'), plus browser.global.js (tsdown.browser.config.ts). */
 function namedScripts(): Array<string> {
   const pkg: {
     main: string;
@@ -71,7 +72,9 @@ function namedScripts(): Array<string> {
       if (condition !== 'types') {targets.add(target);}
     }
   }
-  const rel = [...targets].map((t) => t.replace(/^\.\//, '').replace(/^dist\//, ''));
+  const rel = [...targets]
+    .flatMap((t) => (t.includes('*') ? packTags.map((tag) => t.replace('*', tag)) : t))
+    .map((t) => t.replace(/^\.\//, '').replace(/^dist\//, ''));
   return [...new Set([...rel, 'browser.global.js'])].sort();
 }
 

@@ -9,23 +9,23 @@ export interface BeacioPeripheralAdvertisingOptions {
   services?: Array<BeacioPeripheralServiceDefinition>;
   /** Service UUIDs to include in advertisement packets. */
   serviceUUIDs?: Array<BluetoothServiceUUID>;
-  /** Manufacturer-specific data included in advertisements. */
+  /** Not advertised today: iOS sends only the local name and the service UUIDs. The call still succeeds. */
   manufacturerData?: Array<{
     /** Bluetooth SIG company identifier (e.g. 0x004C for Apple). */
     companyIdentifier: number;
     /** Raw manufacturer data payload. */
     data: BufferSource;
   }>;
-  /** Service-specific data included in advertisements. */
+  /** Not advertised today: iOS sends only the local name and the service UUIDs. The call still succeeds. */
   serviceData?: Array<{
     /** Service UUID this data is associated with. */
     service: BluetoothServiceUUID;
     /** Raw service data payload. */
     data: BufferSource;
   }>;
-  /** Whether the peripheral accepts incoming connections. Defaults to true. */
+  /** Has no effect today. iOS decides. */
   connectable?: boolean;
-  /** Transmit power level in dBm included in advertisements. */
+  /** Has no effect today. iOS decides. */
   txPower?: number;
 }
 

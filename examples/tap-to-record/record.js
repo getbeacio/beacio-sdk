@@ -333,7 +333,7 @@
       ownRegistration = registration;
       otherConnection = null;
       follow(registration.rule, 'offered by this page');
-      log('rule offered: answer "Add a Rule?" in beacio');
+      log('rule offered: answer in beacio');
     } finally {
       offering = false;
       paint();

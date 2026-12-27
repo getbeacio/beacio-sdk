@@ -95,7 +95,7 @@ describe.runIf(existsSync(cli))('fresh project to offline share review through t
     expect(run(['beacio', 'share', '.', '--json'], 2)).toMatchObject({ error: { code: 'invalid_arguments' } });
     stage();
     reviewShare(page);
-  }, 45_000);
+  });
 
   it('recovers from a project root containing guidance without deleting it or losing the SPA choice', () => {
     const guidance = run(['beacio', 'init', '--agents', '--json']);
@@ -117,7 +117,7 @@ describe.runIf(existsSync(cli))('fresh project to offline share review through t
     expect(page).not.toHaveProperty('next.ifUnavailable.prepare');
     reviewShare(page, true);
     expect(readFileSync(path, 'utf8')).toBe(original);
-  }, 45_000);
+  });
 
   it('lets the agent review the custom finder locally and continue without claiming a pass', () => {
     const app = run(['beacio', 'app', 'custom', '--json']);
@@ -135,7 +135,7 @@ describe.runIf(existsSync(cli))('fresh project to offline share review through t
     reviewShare(page);
     expect(run(recheck.argv)).toEqual(checked);
     expect(readFileSync(path, 'utf8')).toBe(original);
-  }, 45_000);
+  });
 });
 
 it.each([

@@ -114,7 +114,7 @@
     const label = 'rule: ';
     const line = `Rule: not added. beacio answered: "${message.startsWith(label) ? message.slice(label.length) : message}".`;
     if (name !== 'InvalidStateError') return line;
-    return `${line} If another website has a rule for this board, remove it in beacio's Settings, then tap the button again.`;
+    return `${line} If another website has a rule or a background program for this board, remove it in beacio's Settings, then tap the button again.`;
   }
 
   const SETUP_URL = 'https://beacio.com/setup';
@@ -141,7 +141,7 @@
       return 'Rule: not offered yet. This page answers the taps while it is open.';
     }
     if (rule.active) return `Rule: active (${link.ruleFrom}). beacio answers the taps, also with Safari closed and your iPhone locked.`;
-    if (rule.state === 'prompt') return 'Rule: waiting for your answer in beacio ("Add a Rule?").';
+    if (rule.state === 'prompt') return 'Rule: waiting for your answer in beacio.';
     if (rule.state === 'denied') return 'Rule: declined in beacio. This page answers the taps while it is open.';
     return 'Rule: approved, but not running now (stopped in beacio). This page answers the taps while it is open.';
   }

@@ -359,7 +359,7 @@ describe('controlled launch', () => {
     expect(await run(args(), 400)).toMatchObject({ ok: false, error: { code: 'startup_timeout' } });
     expect(transport).not.toHaveBeenCalled();
     expect(existsSync(invocation().cwd)).toBe(false);
-  }, 8000);
+  });
 
   it('bounds verification even if a transport never resolves', async () => {
     stub();
@@ -406,5 +406,5 @@ it.runIf(existsSync(moduleUrl)).each(['SIGINT', 'SIGTERM', 'connector'] as const
     } finally {
       if (cli.exitCode === null && cli.signalCode === null) {cli.kill('SIGTERM');}
     }
-  }, 10_000,
+  },
 );

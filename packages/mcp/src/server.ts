@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CallToolRequestSchema, ListToolsRequestSchema, ToolSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { failureInfo, failureSchema } from './errors.js';
+import { serverInstructions } from './instructions.js';
 import type { Problem } from './errors.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { ToolInputError } from './tools/_common.js';
@@ -29,10 +30,12 @@ export interface BuildServerOptions {
  * Exported for unit tests; cli.ts wires it to a stdio transport.
  */
 export function buildServer(opts: BuildServerOptions = {}): McpServer {
-  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
-
   const flags: ParsedFlags = opts.flags ?? { mode: 'consumer', readOnly: false, localOnly: false, experimentalTools: [] };
   const tools = filterTools(ALL_TOOLS, flags);
+  const server = new McpServer(
+    { name: SERVER_NAME, title: 'beacio: Bluetooth web apps for Safari on iPhone and iPad', version: SERVER_VERSION },
+    { instructions: serverInstructions(tools.map(tool => tool.name)) },
+  );
 
   // The SDK's high-level callback runs only after input validation. Use its
   // public protocol handlers so schema errors also return a redacted remedy.

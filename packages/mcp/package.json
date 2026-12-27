@@ -1,8 +1,8 @@
 {
   "name": "@beacio/mcp",
-  "version": "2.2.5",
+  "version": "2.2.6",
   "mcpName": "com.beacio/mcp",
-  "description": "Build and check BLE web apps for iPhone and iPad Safari. Local MCP and CLI for Web Bluetooth, background connections, alerts, programs and GATT peripheral mode.",
+  "description": "MCP server and CLI that help coding agents build Bluetooth (BLE) web apps for Safari on iPhone and iPad: live values, background connections, alerts, rules and peripheral mode.",
   "type": "module",
   "bin": {
     "beacio-mcp": "./dist/cli.js",
@@ -19,6 +19,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "PREVIEW.md",
     "SHARE.md",
     "AGENTS.md"
@@ -45,7 +46,14 @@
     "safari",
     "bluetooth",
     "ble",
-    "beacio"
+    "beacio",
+    "iphone",
+    "ipad",
+    "coding-agent",
+    "claude-code",
+    "codex",
+    "cursor",
+    "ble-peripheral"
   ],
   "scripts": {
     "prebuild": "rm -rf dist",
@@ -58,18 +66,18 @@
   "dependencies": {
     "@babel/parser": "^8.1.5",
     "@babel/types": "^8.1.5",
-    "@beacio/core": "^2.2.5",
+    "@beacio/core": "^2.2.6",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "parse5": "^8.1.1",
     "uqr": "0.1.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "jsqr": "1.4.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "7.1.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.3",
     "vitest": "5.1.2"
   },
   "engines": {

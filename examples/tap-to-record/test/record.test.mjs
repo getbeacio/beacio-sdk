@@ -308,7 +308,7 @@ test('an offer beacio refuses with InvalidStateError: the rule\'s line gives bea
   await p.link.offerRule();
   assert.equal(
     p.ruleLine(),
-    'Rule: not added. beacio answered: "another site\'s background work runs on this device". If another website has a rule for this board, remove it in beacio\'s Settings, then tap the button again.',
+    'Rule: not added. beacio answered: "another site\'s background work runs on this device". If another website has a rule or a background program for this board, remove it in beacio\'s Settings, then tap the button again.',
   );
   assert.match(p.logged(), /the rule was not offered: InvalidStateError rule: another site's background work runs on this device\n/);
   assert.equal(p.link.rule, null);
@@ -347,7 +347,7 @@ test('a later offer that beacio accepts ends the refusal', async () => {
   await p.link.offerRule();
   assert.match(p.ruleLine(), /^Rule: not added\./);
   await p.link.offerRule();
-  assert.equal(p.ruleLine(), 'Rule: waiting for your answer in beacio ("Add a Rule?").');
+  assert.equal(p.ruleLine(), 'Rule: waiting for your answer in beacio.');
   assert.equal(p.link.refused, null);
 });
 
@@ -360,7 +360,7 @@ test('a rule\'s state that arrives after a refusal replaces it on the rule\'s li
   });
   await settle();
   await p.connect();
-  assert.equal(p.ruleLine(), 'Rule: waiting for your answer in beacio ("Add a Rule?").');
+  assert.equal(p.ruleLine(), 'Rule: waiting for your answer in beacio.');
   p.refusals.push(refusal(ANOTHER_SITE, 'InvalidStateError'));
   await p.link.offerRule();
   assert.equal(p.offers.length, 1);

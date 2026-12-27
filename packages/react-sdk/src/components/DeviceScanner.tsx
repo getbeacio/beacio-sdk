@@ -1,10 +1,14 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import type { BeacioDevice } from '@beacio/core';
+import { fillSlots, isolateName, scriptLineHeight } from '@beacio/core/detect';
+import type { LocaleStrings, ResolveStringsOptions } from '@beacio/core/detect';
 import { useScan } from '../hooks/useScan';
 import { useDevice } from '../hooks/useDevice';
+import { useErrorText, useStrings } from '../hooks/useStrings';
 import type { BluetoothLEScanFilter } from '../types';
 
-interface DeviceScannerProps {
+/** `lang` and `strings` choose the words, as in showInstallBanner of @beacio/core/detect. */
+interface DeviceScannerProps extends ResolveStringsOptions {
   onDeviceSelected?: (device: BeacioDevice) => void;
   filters?: Array<BluetoothLEScanFilter>;
   className?: string;
@@ -17,27 +21,30 @@ interface DeviceScannerProps {
 
 interface DeviceItemProps {
   device: BeacioDevice;
+  t: LocaleStrings;
   onSelect: (device: BeacioDevice) => void;
   isConnecting?: boolean;
   isConnected?: boolean;
 }
 
-function DeviceItem({ device, onSelect, isConnecting, isConnected }: DeviceItemProps) {
+function DeviceItem({ device, t, onSelect, isConnecting, isConnected }: DeviceItemProps) {
+  const { scanner, unknownDevice } = t.components;
+  const name = device.name && isolateName(device.name, t);
   return (
     <li className="device-item" data-beacio-device="" data-beacio-state={isConnected ? 'connected' : isConnecting ? 'connecting' : 'idle'}>
       <button type="button"
         onClick={() => onSelect(device)}
         disabled={isConnecting}
         className={`device-button ${isConnected ? 'connected' : ''} ${isConnecting ? 'connecting' : ''}`}
-        aria-label={`Select ${device.name ?? 'Unknown Device'}`}
+        aria-label={name ? fillSlots(scanner.select, { device: name }) : scanner.selectUnknown}
         data-beacio-device-button=""
       >
         <div className="device-info" data-beacio-device-info="">
-          <span className="device-name" data-beacio-device-name="">{device.name ?? 'Unknown Device'}</span>
-          <span className="device-id" data-beacio-device-id="">{device.id}</span>
+          <span className="device-name" data-beacio-device-name="">{name || unknownDevice}</span>
+          <span className="device-id" data-beacio-device-id="">{isolateName(device.id, t)}</span>
         </div>
-        {isConnected && <span className="connection-status" data-beacio-device-status="">Connected</span>}
-        {isConnecting && <span className="connection-status" data-beacio-device-status="">Connecting...</span>}
+        {isConnected && <span className="connection-status" data-beacio-device-status="">{scanner.connected}</span>}
+        {isConnecting && <span className="connection-status" data-beacio-device-status="">{scanner.connecting}</span>}
       </button>
     </li>
   );
@@ -56,7 +63,10 @@ export function DeviceScanner(props: DeviceScannerProps) {
     autoConnect = false,
   } = props;
 
+  const t = useStrings(props);
+  const { scanner } = t.components;
   const { scanState, devices, start, stop, error, clear } = useScan();
+  const errorText = useErrorText(error, t);
   const [selectedDevice, setSelectedDevice] = useState<BeacioDevice | null>(null);
   const [pendingAutoConnect, setPendingAutoConnect] = useState(false);
   const { connectionState, connect } = useDevice(selectedDevice);
@@ -120,9 +130,9 @@ export function DeviceScanner(props: DeviceScannerProps) {
   const isScanning = scanState === 'scanning';
 
   return (
-    <div className={`device-scanner ${className || ''}`} data-beacio-scanner="" data-beacio-state={scanState}>
+    <div className={`device-scanner ${className || ''}`} style={scriptLineHeight(t)} lang={t.lang} dir={t.dir} data-beacio-scanner="" data-beacio-state={scanState}>
       <div className="scanner-header" data-beacio-scanner-header="">
-        <h2>Bluetooth Device Scanner</h2>
+        <h2>{scanner.title}</h2>
       </div>
 
       <div className="scanner-controls" data-beacio-scanner-controls="">
@@ -130,34 +140,34 @@ export function DeviceScanner(props: DeviceScannerProps) {
           <button type="button" 
             onClick={handleStartScan}
             className="scan-button start"
-            aria-label="Start scanning for Bluetooth devices"
+            aria-label={scanner.startLabel}
           >
-            Start Scan
+            {scanner.start}
           </button>
         )}
         {isScanning && (
           <button type="button" 
             onClick={handleStopScan}
             className="scan-button stop"
-            aria-label="Stop scanning"
+            aria-label={scanner.stopLabel}
           >
-            Stop Scan
+            {scanner.stop}
           </button>
         )}
         {!isScanning && devices.length > 0 && (
           <button type="button" 
             onClick={clear}
             className="scan-button clear"
-            aria-label="Clear discovered devices"
+            aria-label={scanner.clearLabel}
           >
-            Clear
+            {scanner.clear}
           </button>
         )}
       </div>
 
-      {error && (
+      {errorText && (
         <div className="scanner-error" role="alert" data-beacio-scanner-error="">
-          <span className="error-message">{error.message}</span>
+          <span className="error-message">{errorText}</span>
         </div>
       )}
 
@@ -167,6 +177,7 @@ export function DeviceScanner(props: DeviceScannerProps) {
             <DeviceItem
               key={device.id}
               device={device}
+              t={t}
               onSelect={handleDeviceSelect}
               isConnecting={selectedDevice?.id === device.id && connectionState === 'connecting'}
               isConnected={selectedDevice?.id === device.id && connectionState === 'connected'}
@@ -176,7 +187,7 @@ export function DeviceScanner(props: DeviceScannerProps) {
       )}
 
       {/* AIDEV-NOTE: the live region is always mounted so assistive tech announces
-          "Searching for devices..." when it appears; a region inserted together with
+          `scanner.searching` when it appears; a region inserted together with
           its text is not reliably announced. It is the scanner's only non-visual
           scanning signal (the header status text was removed). */}
       <div role="status">
@@ -187,7 +198,7 @@ export function DeviceScanner(props: DeviceScannerProps) {
               <div className="pulse"></div>
               <div className="pulse"></div>
             </div>
-            <p>Searching for devices...</p>
+            <p>{scanner.searching}</p>
           </div>
         )}
       </div>

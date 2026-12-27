@@ -9,7 +9,7 @@ const browsers = ['Safari', 'Chrome', 'Chromium', 'Firefox', 'Edge', 'Opera', 'B
 const systems = ['iOS', 'iPadOS', 'macOS', 'Android', 'Windows', 'Linux', 'ChromeOS', 'visionOS'];
 const stages = [
   'setup', 'permission', 'chooser', 'scan', 'nearby', 'connect', 'discover', 'read', 'write', 'notify',
-  'disconnect', 'reconnect', 'background', 'alerts', 'beacons', 'programs', 'peripheral',
+  'disconnect', 'reconnect', 'background', 'background-rule', 'alerts', 'beacons', 'programs', 'peripheral',
   'live-activity', 'lock-screen', 'stop', 'registration', 'preview', 'other',
 ];
 const actions = [

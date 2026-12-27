@@ -4,7 +4,7 @@ import { surfaceBehind, resolved } from './__testsupport__/banner-style-cascade'
 import { contrast, AA_TEXT, hex } from './__testsupport__/banner-colour';
 import { describe, vi, expect, beforeEach, afterEach, it } from 'vitest';
 import { EN_STRINGS } from '../../src/detect/i18n';
-import { DE_STRINGS } from '../../src/detect/i18n/de';
+import { pack as DE_STRINGS } from '../../src/detect/i18n/de';
 import { removeInstallBanner, showInstallBanner } from '../../src/detect/banner';
 
 /**

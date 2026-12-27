@@ -2,29 +2,29 @@
   "uri": "skill://web-bluetooth-device-app/SKILL.md",
   "frontmatter": {
     "name": "web-bluetooth-device-app",
-    "description": "Build Bluetooth LE web apps for iPhone or iPad Safari with background connections and peripheral mode. Use to create, adapt or debug Web Bluetooth sites, BLE device controls, sensor dashboards, custom GATT protocols, locked-screen sessions, alerts, beacon scans, timed writes or advertising a service from a phone. Examples include heart rate wearables, smart lights, hardware wallets, scooters and custom telemetry. Covers the beacio extension and real-device testing.",
+    "description": "Build Bluetooth LE web apps for iPhone or iPad Safari with background connections and peripheral mode. Use to create, adapt or debug Web Bluetooth sites, BLE device controls, sensor dashboards, custom GATT protocols, locked-screen sessions, answering a device with Safari closed, alerts, beacon scans, timed writes or advertising a service from a phone. Examples include heart rate wearables, smart lights, hardware wallets, scooters and custom telemetry. Covers the beacio extension and real-device testing.",
     "license": "MIT"
   },
   "resources": [
     {
       "uri": "skill://web-bluetooth-device-app/SKILL.md",
-      "digest": "sha256:76e2b3fd4d7c782b77e9247d891156495aba0a937d8ee5abc50d4cd2a9fdea8b",
-      "size": 7852
+      "digest": "sha256:90466eaa196450c92d34012bd0ca64605ec46dcbb33f6763f4e03cac14adc185",
+      "size": 8040
     },
     {
       "uri": "skill://web-bluetooth-device-app/references/api-reference.md",
-      "digest": "sha256:b71f43414051a44948397921f9972b2921a26e1bb81cc074de0c99ead7375181",
-      "size": 8451
+      "digest": "sha256:dea3c55d68ba1db18b0fbb67717dbce138f8d32834e2e19167a0fe7cc9da376e",
+      "size": 11522
     },
     {
       "uri": "skill://web-bluetooth-device-app/references/quickstart.md",
-      "digest": "sha256:655d88acc9d2aa7ba2d46d6bbd333ca96c1ec3d3e3d160ffe27e4247be302533",
-      "size": 19850
+      "digest": "sha256:68096504ca7c30a113509c32c5c5d34913b32a73b1347b06e6cf6fd40620cd08",
+      "size": 19663
     },
     {
       "uri": "skill://web-bluetooth-device-app/references/recipes.md",
-      "digest": "sha256:2d41d66431f79cd32b0405fe5ba4dbb2fea6860ff20c637fc2098c196e447c20",
-      "size": 4716
+      "digest": "sha256:7f8324d98dca1ecb294a2220dbde274d0b884bc559a6852adc769d4d07294c6a",
+      "size": 4768
     },
     {
       "uri": "skill://web-bluetooth-device-app/references/troubleshooting.md",

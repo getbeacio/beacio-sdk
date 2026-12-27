@@ -10,13 +10,14 @@
  * private field, also renamed the public BeacioDevice.getLastDisconnectReason() in
  * dist/index.{mjs,js}. The other SDK tests import src/, so none saw it. The arms, and what each matches:
  *   S     `npm run typecheck` (core's tsc -p tests/tsconfig.json): a MANGLED_INTERNAL_PROPS entry among
- *         the string keys `keyof` gives for a value one of the 12 entry modules exports (for a class,
+ *         the string keys `keyof` gives for a value one of the 13 entry modules exports (for a class,
  *         its static side and, when its constructor is public, its instance side; index-signature
  *         keys dropped), or a list typed wider than string literals. Known miss: protected members,
  *         type-only exports, members nested in option types, the instance side of a class whose
  *         constructor is private or protected, an entry module left out of EntryModule (the
  *         S_ENTRY_SOURCES check flags a tsdown entry missing from S_ENTRY_SOURCES; nothing ties
- *         EntryModule to that list).
+ *         EntryModule to that list). The language packs are one entry each and one type, so the
+ *         German one stands for all of them.
  *   B(i)  a list entry in the set declaredNames() collects from the dist .d.ts files and
  *         @types/web-bluetooth, or in the set realmNames() collects (both functions are in
  *         __testsupport__/declared-names.ts; each one's doc comment says what it collects).
@@ -54,8 +55,10 @@ import { transformSync } from 'esbuild';
 import type { ClassDeclaration} from 'typescript/ast';
 import { ModifierFlags, SyntaxKind, getNameOfDeclaration, isExpressionWithTypeArguments, isGetAccessorDeclaration, isIdentifier, isMethodDeclaration, isPropertyDeclaration, isSetAccessorDeclaration } from 'typescript/ast';
 import config, { MANGLED_INTERNAL_PROPS, NPM_MINIFY_OPTIONS } from '../tsdown.config';
+import { packTags } from '../scripts/language-packs.mjs';
 import { ROOT, distDeclarations, has, isOptional, nameSources, nameText } from './__testsupport__/declared-names';
 import type * as autoModule from '../src/auto';
+import type * as germanPackModule from '../src/detect/i18n/de';
 import type * as detectModule from '../src/detect/index';
 import type * as devicesModule from '../src/devices/index';
 import type * as globalModule from '../src/global';
@@ -70,7 +73,7 @@ import type * as testingModule from '../src/testing/index';
 
 // ---- S: compile-time arm
 
-/** The 12 tsdown entry sources; a runtime check below ties this list to tsdown.config.ts `entry`. */
+/** The 12 tsdown entry sources beside the language packs; a runtime check below ties this list to tsdown.config.ts `entry`. */
 const S_ENTRY_SOURCES = [
   'src/auto.ts',
   'src/detect/index.ts',
@@ -86,10 +89,11 @@ const S_ENTRY_SOURCES = [
   'src/testing/index.ts',
 ] as const;
 
-// The same 12 modules; keep both lists in step when an entry is added.
+// The same 12 modules and one language pack; keep both lists in step when an entry is added.
 type EntryModule =
   | typeof autoModule
   | typeof detectModule
+  | typeof germanPackModule
   | typeof devicesModule
   | typeof globalModule
   | typeof indexModule
@@ -167,7 +171,16 @@ async function checkBuiltMembers(): Promise<BuiltCheck> {
   const checked: Array<string> = [];
   const missing: Array<string> = [];
   const skippedEntries: Array<string> = [];
-  for (const [entry, conditions] of Object.entries(pkg.exports)) {
+  // The one pattern of the exports map is the language packs'.
+  const entries = Object.entries(pkg.exports).flatMap(([entry, conditions]) =>
+    entry.includes('*')
+      ? packTags.map((tag): [string, Record<string, string>] => [
+          entry.replace('*', tag),
+          Object.fromEntries(Object.entries(conditions).map(([key, target]) => [key, target.replace('*', tag)])),
+        ])
+      : [[entry, conditions] as [string, Record<string, string>]],
+  );
+  for (const [entry, conditions] of entries) {
     if (!conditions.import || !conditions.require) {
       skippedEntries.push(entry);
       continue;
@@ -220,7 +233,9 @@ describe('npm ESM/CJS property renaming against the declared surface (each arm a
     if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
       throw new Error('tsdown.config.ts `entry` is not an object map');
     }
-    expect(Object.values(entry).flat().sort()).toEqual([...S_ENTRY_SOURCES]);
+    expect(Object.values(entry).flat().sort()).toEqual(
+      [...S_ENTRY_SOURCES, ...packTags.map((tag) => `src/detect/i18n/${tag}.ts`)].sort(),
+    );
   });
 
   it('B(i): each name source holds its anchor name', () => {

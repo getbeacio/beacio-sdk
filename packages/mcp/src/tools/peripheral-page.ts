@@ -15,7 +15,7 @@ export function peripheralPage() {
 const { serviceUuid, characteristicUuid } = peer;
 const send = byId('send');
 const incoming = byId('incoming'), subscription = byId('subscription');
-const alreadyActive = 'Already advertising. Review the current session in beacio first.';
+const alreadyActive = 'Already advertising. Close this tab and open the page in a new one.';
 let added, session;
 byId('demo').onclick = () => {
   incoming.textContent = '';
@@ -37,7 +37,7 @@ function startFailure(error, adding) {
   const stage = adding ? 'Service setup failed. ' : 'Advertising failed. ';
   const message = error?.message, name = error?.name;
   if (adding && typeof message === 'string' && /already registered/i.test(message)) {
-    return 'Service already registered. Confirm advertising has stopped before trying a new Safari tab.';
+    return 'Service already registered in this tab, maybe before a reload. Close this tab to end it, then open the page in a new Safari tab.';
   }
   if (message === 'Reload this page and try again.' || message === 'Beacio activation timed out' ||
       (name === 'NotFoundError' && message === 'User has not enabled Web Bluetooth for this origin.') ||
@@ -45,7 +45,7 @@ function startFailure(error, adding) {
     return stage + failure(error, 'advertising');
   }
   return stage + 'Check Bluetooth and the website pass. Open beacio, return to this Safari tab and tap Start advertising again.' +
-    (adding ? ' If setup still fails, confirm advertising has stopped before trying a new Safari tab.' : '');
+    (adding ? ' If setup still fails, close this tab and open the page in a new one.' : '');
 }
 function sendStatus(result) {
   // queued can describe an older update. Acceptance alone can mean a local value change.
@@ -191,4 +191,114 @@ stop.onclick = () => {
   controls();
   return stopRadio(s, true);
 };`, { peer: chatPeer, unavailable: 'Bluetooth advertising is unavailable here. Simulate a peer to try it.' });
+}
+
+export function peripheralReadPage() {
+  return page('Share a test byte', `<p>This demo advertises a read-only custom service whose characteristic serves one byte, 42.</p>
+<button id="start">Start advertising</button>
+<button id="stop" disabled>Stop advertising</button>
+<button id="demo">Simulate a read</button>
+<p>Demo service: <code id="readService"></code></p>
+<p>Characteristic: <code id="readCharacteristic"></code></p>
+<p>From a second BLE central, find this service, connect and read the characteristic. Expect one byte, 42. Disconnect the central, tap Stop advertising and check that advertising stopped. Stop before you reload: after a reload this page can no longer stop the advertising. Closing the tab ends it.</p>`, `function supported() {
+  const p = window.beacioIOS?.peripheral;
+  return ['addService', 'advertise', 'stopAdvertising'].every(k => typeof p?.[k] === 'function');
+}
+const serviceUuid = '6dc33a01-34f0-420b-9379-a9fb5a66bfbd';
+const characteristicUuid = '6dc33a02-34f0-420b-9379-a9fb5a66bfbd';
+byId('readService').textContent = serviceUuid;
+byId('readCharacteristic').textContent = characteristicUuid;
+const alreadyActive = 'Already advertising. Close this tab and open the page in a new one.';
+let added, session;
+byId('demo').onclick = () => show('Simulated · Read byte 42');
+function startFailure(error, adding) {
+  const stage = adding ? 'Service setup failed. ' : 'Advertising failed. ';
+  const message = error?.message, name = error?.name;
+  if (adding && typeof message === 'string' && /already registered/i.test(message)) {
+    return 'Service already registered in this tab, maybe before a reload. Close this tab to end it, then open the page in a new Safari tab.';
+  }
+  if (message === 'Reload this page and try again.' || message === 'Beacio activation timed out' ||
+      (name === 'NotFoundError' && message === 'User has not enabled Web Bluetooth for this origin.') ||
+      ['InvalidStateError', 'SecurityError', 'NotAllowedError'].includes(name)) {
+    return stage + failure(error, 'advertising');
+  }
+  return stage + 'Check Bluetooth and the website pass. Open beacio, return to this Safari tab and tap Start advertising again.' +
+    (adding ? ' If setup still fails, close this tab and open the page in a new one.' : '');
+}
+function controls() {
+  start.disabled = byId('demo').disabled = !!session;
+  stop.disabled = !session;
+}
+function finish(s, message) {
+  if (session !== s) return;
+  if (s.requested) s.p.onadvertisingstatechange = null;
+  session = null;
+  controls();
+  show(message);
+}
+function reportStop(s) {
+  if (s.opening || s.stops) {
+    show('Controls off. Advertising unconfirmed. Check beacio before reloading. Retry Stop if still advertising.');
+  } else {
+    finish(s, 'Advertising stopped. Connected devices may remain.');
+  }
+}
+async function stopRadio(s, manual = false) {
+  if (session !== s) return;
+  if (!s.requested) return show(s.p.advertising ? alreadyActive : 'Start cancelled. Waiting for service setup.');
+  if (!s.p.advertising) return reportStop(s);
+  if (s.stops && !manual) return;
+  if (s.stops >= 2) return show('Stop unconfirmed. Verify advertising in beacio before reloading.');
+  s.stops++;
+  show('Stop requested. Check beacio. Retry Stop if still advertising.');
+  let failed = false;
+  try { await s.p.stopAdvertising(); }
+  catch { failed = true; }
+  s.stops--;
+  if (session !== s) return;
+  if (s.p.advertising) return show(failed ? 'Stop failed. Try Stop again.' : 'Still advertising. Try Stop again.');
+  reportStop(s);
+}
+start.onclick = async () => {
+  if (!refresh() || session) return;
+  const p = window.beacioIOS.peripheral;
+  if (p.advertising) return show(alreadyActive);
+  const s = session = { p, opening: true, requested: false, cancelled: false, stops: 0 };
+  controls();
+  show('Starting…');
+  let failureMessage;
+  try {
+    if (added !== p) {
+      await p.addService({
+        uuid: serviceUuid,
+        characteristics: [{ uuid: characteristicUuid, properties: ['read'], value: Uint8Array.of(42) }]
+      });
+      added = p;
+    }
+    if (!s.cancelled && !p.advertising) {
+      s.requested = true;
+      s.p.onadvertisingstatechange = () => {
+        if (session !== s) return;
+        if (s.cancelled) return stopRadio(s);
+        if (!s.opening && !s.p.advertising) finish(s, 'Advertising ended. Connected devices may remain.');
+      };
+      await p.advertise({ serviceUUIDs: [serviceUuid] });
+    }
+  } catch (err) { failureMessage = startFailure(err, added !== p); }
+  s.opening = false;
+  if (session !== s) return;
+  if (!s.requested) return finish(s, p.advertising ? alreadyActive : s.cancelled ? 'Start cancelled.' : failureMessage);
+  if (s.cancelled) return stopRadio(s);
+  if (!p.advertising) return finish(s, failureMessage || 'Advertising was not confirmed. Check beacio before trying again.');
+  if (failureMessage) return show('Still advertising. Tap Stop advertising.');
+  controls();
+  show('Advertising. Read byte 42 from a second BLE central.');
+};
+stop.onclick = () => {
+  const s = session;
+  if (!s) return;
+  s.cancelled = true;
+  controls();
+  return stopRadio(s, true);
+};`, { unavailable: 'Bluetooth advertising is unavailable here. Simulate a read to try it.' });
 }

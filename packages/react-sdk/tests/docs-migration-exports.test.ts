@@ -223,8 +223,6 @@ describe('README.md examples compile against the real hooks (REQ-SDK-24)', () =>
     expect(sites.length).toBeGreaterThan(0);
   });
 
-  // A cold type-check (the TS 7 program plus @types/react) takes 4-6 s on a loaded CI worker, past vitest's
-  // 5 s default; it timed out on main and on a branch.
   it('every hook destructure site type-checks against the live @beacio/react types', () => {
     const probes = sites.map((s, i) => probeFor(s, i));
     const diags = compileProbes(probes);
@@ -233,5 +231,5 @@ describe('README.md examples compile against the real hooks (REQ-SDK-24)', () =>
       return `${where} — ${d.text}`;
     });
     expect(messages).toEqual([]);
-  }, 30_000);
+  });
 });

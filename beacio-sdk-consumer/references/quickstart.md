@@ -8,10 +8,10 @@ Safari has no built-in Web Bluetooth. The **beacio Safari extension** provides `
 | --- | --- |
 | The web app talks to a device | From a tap, use `navigator.bluetooth.requestDevice`, connect to GATT and read, write or subscribe. Use standard or custom UUIDs. |
 | A device only broadcasts data | From a tap, check and call `navigator.bluetooth.requestLEScan`. Listen for `advertisementreceived` there and provide `scan.stop()`. Foreground scans need no website pass or GATT connection. |
-| A session continues when the screen locks | An eligible connection can get an automatic Lock Screen hold and Live Activity. For an explicit background connection, use `window.beacioIOS.backgroundSync.requestBackgroundConnection`. |
+| A session continues when the screen locks | On iOS 26 and later a connection can get an automatic Lock Screen hold. For an explicit background connection, use `window.beacioIOS.backgroundSync.requestBackgroundConnection`. |
 | A reading changes or a beacon comes near | For iOS alerts use `registerCharacteristicNotifications` or `registerBeaconScanning` on `window.beacioIOS.backgroundSync`. In-page GATT notifications alone cannot alert an absent user. |
 | A device needs periodic writes while Safari is hidden | Consider `window.beacioIOS.backgroundSync.declareProgram` for a short run or a companion program for longer runs. Bound the duration and provide Stop. |
-| A device expects a reply when it sends a particular value | On supported releases, offer a [background rule](https://beacio.com/docs-md/premium.md#reply-to-a-gatt-notification) for a noncritical action. The person approves it in beacio and can stop it there even with Safari closed. |
+| A device's button should work with Safari closed | Offer a [background rule](https://beacio.com/docs-md/recipes.md#answer-a-device-with-safari-closed) at the end of the Connect tap. The person approves it once in beacio. |
 | Another device connects to the phone | Use `window.beacioIOS.peripheral`. Advertise a custom GATT service without opening a chooser. |
 
 ## Try it on your phone
@@ -22,9 +22,9 @@ Safari has no built-in Web Bluetooth. The **beacio Safari extension** provides `
 2. On iPhone or iPad, [install beacio from the App Store](https://beacio.com/setup). Open Settings → Apps → Safari → Extensions → beacio. Turn on Allow Extension, then under Permissions choose Other Websites → Allow. Return to your app and reload if needed.
 3. Open the HTTPS link in a regular Safari tab outside the preview frame or Home Screen web app. Tap the app's action. Allow Bluetooth when asked. For a connection, choose your device. Cancelling leaves you in control of the next attempt.
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
 
-If listed, use `beacio --json` and follow its argument arrays. Preview optional project instructions with `beacio init --agents --json`. Get an offline example with `beacio guide backgroundSync --json`. Check the role with `beacio check --intent background --json`. Inspect public files with `beacio preview dist --json` and check `hostingEnabled`. Temporary origins need independent Stop for persistent work.
+Follow the argument arrays that `beacio --json` returns. Preview optional project instructions with `beacio init --agents --json`. Get an offline example with `beacio guide backgroundSync --json`. Check the role with `beacio check --intent background --json`. Inspect public files with `beacio preview dist --json` and check `hostingEnabled`. Temporary origins need independent Stop for persistent work.
 
 ## Connect and stream live readings
 
@@ -148,7 +148,7 @@ Enable **Disconnect** as soon as the device is chosen. On Disconnect or `pagehid
 
 ## Make the iPhone a peripheral
 
-For example, let a laptop read a test byte from the phone. This feature needs the beacio companion app running. Tap **Start advertising**. Use a second BLE central to find the service below, connect and read the characteristic. Expect one byte, 42. Disconnect the central, tap **Stop advertising** and check that advertising stopped. A reload in the same Safari tab can keep a previously registered service. These UUIDs define this example's own protocol.
+For example, let a laptop read a test byte from the phone. Tap **Start advertising**. Use a second BLE central to find the service below, connect and read the characteristic. Expect one byte, 42. Disconnect the central, tap **Stop advertising** and check that advertising stopped. A reload keeps the service and the advertising. Close the tab to end both. These UUIDs define this example's own protocol.
 
 ```html
 <!doctype html>
@@ -167,7 +167,7 @@ For example, let a laptop read a test byte from the phone. This feature needs th
   const serviceUuid = '6dc33a01-34f0-420b-9379-a9fb5a66bfbd';
   const characteristicUuid = '6dc33a02-34f0-420b-9379-a9fb5a66bfbd';
   const p = window.beacioIOS?.peripheral;
-  const active = 'Already advertising. Review the current session in beacio first.';
+  const active = 'Already advertising. Close this tab and open the page in a new one.';
   let added = false, opening = false, ending = false;
   let requested = false, cancelled = false, failed = false;
 
@@ -229,7 +229,7 @@ For example, let a laptop read a test byte from the phone. This feature needs th
       return 'On iPhone, tap Page Menu. On iPad in full-width Safari, tap Manage Extensions in the address bar. Choose beacio → Enable Web Bluetooth and retry.';
     }
     const stage = requested ? 'Advertising failed. ' : 'Service setup failed. ';
-    const freshTab = 'Confirm advertising has stopped before trying a new Safari tab.';
+    const freshTab = 'Close this tab to end it, then use a new Safari tab.';
     if (!requested && typeof error?.message === 'string' &&
         error.message.toLowerCase().includes('service ' + serviceUuid + ' is already registered')) {
       return 'Service already registered. ' + freshTab;
@@ -294,11 +294,11 @@ For example, let a laptop read a test byte from the phone. This feature needs th
 
 Feature-detect the specific method, then handle denial. Background sync, beacon scans, background write programs and peripheral mode need a **website pass** for the top-level HTTPS domain and port. An unregistered website can try them for 30 days from the first request for its pass. For continued access see the [website guide](https://beacio.com/docs#registered-websites). An IP address, localhost or embedded page cannot use them. Keep one stable origin when updating a preview.
 
-- **Background connection.** Check `getRegistrations()` before `requestBackgroundConnection({ deviceId: device.id })`. An origin shares one connection. A previous program can persist. Each background registration ends 30 days after creation, independently of the website pass. Store the connection ID, `createdAt`, target and purpose locally.
+- **Background connection.** Check `getRegistrations()` before `requestBackgroundConnection({ deviceId: device.id })`. A website has one background connection, to one device. A previous program can persist. All of a website's background registrations end 30 days after its first one. Registering more does not move that date. An approved rule in use does. Store the connection ID, `createdAt`, target and purpose locally.
 - **Stop after reload.** Recheck the list immediately before Stop. A replacement can reuse the connection ID. Check type, ID, `createdAt` and any rule. The list omits device and program details. Only call `registration.unregister()` on your own confirmed registration and verify removal. If anything changed, another tab might be updating it or ownership is uncertain, use background settings in beacio. Keep Stop available even if a preview expires.
-- **Reply to a device.** For example, a light could respond to its Bluetooth button with the page closed. Review rules in beacio first. With separate consent, use an Offer tap after enabling notifications for `requestBackgroundConnection({ deviceId, rule })`. The Connect gesture can expire. On `SecurityError`, recheck the device and live characteristics and require a fresh Offer tap. Never retry automatically. Check `registration.rule` for both approval and activity. Verify Stop in beacio independently of the page and its registration.
-- **Alerts and beacons.** Ask for notification permission on a deliberate action. Check delivery separately. Use the companion app for registrations and peripheral mode. An extension-only `declareProgram` can run for up to five minutes, often less due to suspension.
-- **Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and approve persistent actions separately. Never automate firmware or bypass vendor authentication.
+- **Answer a device with Safari closed** (iOS 26 and later). After the person approves a website's rule for a device, beacio answers that device with Safari closed and the iPhone locked, and reconnects by itself. Offer it in the same tap as Connect with `requestBackgroundConnection({ deviceId, rule })`. Use a rule only for an effect that is harmless when it comes late, twice or not at all. [Complete page](https://beacio.com/docs-md/recipes.md#answer-a-device-with-safari-closed).
+- **Alerts and beacons.** Ask for notification permission on a deliberate action. Check delivery separately. Alerts and beacon scans need the beacio app running when the page makes the call. A rule offer does not. An extension-only `declareProgram` can run for up to five minutes, often less due to suspension.
+- **Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and timed program. beacio asks before a rule. Never automate firmware or bypass vendor authentication.
 - Stop sending data and handling commands separately from stopping advertising.
 
 [Background, alerts and peripheral API](https://beacio.com/docs-md/premium.md) · [Examples](https://beacio.com/docs-md/recipes.md) · [Troubleshooting](https://beacio.com/docs-md/troubleshooting/extension-not-detected.md) · [Framework guides](https://beacio.com/docs)

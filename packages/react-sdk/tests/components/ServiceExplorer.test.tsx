@@ -165,7 +165,7 @@ describe('ServiceExplorer', () => {
     it('shows the connecting state', () => {
       mockUseDevice.mockReturnValue(deviceState({ isConnecting: true }));
       render(<ServiceExplorer device={mockDevice as unknown as BeacioDevice} />);
-      expect(screen.getByText('Connecting...')).toBeInTheDocument();
+      expect(screen.getByText('Connecting…')).toBeInTheDocument();
     });
 
     it('disconnects via the disconnect button when connected', () => {
@@ -195,7 +195,7 @@ describe('ServiceExplorer', () => {
 
       mockUseDevice.mockReturnValue(connectedState({ services: [] }));
       render(<ServiceExplorer device={mockDevice as unknown as BeacioDevice} />);
-      expect(screen.getByText('Discovering services...')).toBeInTheDocument();
+      expect(screen.getByText('Discovering services…')).toBeInTheDocument();
     });
 
     it('toggles services independently (expand/collapse)', async () => {
@@ -331,10 +331,10 @@ describe('ServiceExplorer', () => {
 
   describe('error handling', () => {
     it('renders the device error as an alert', () => {
-      mockUseDevice.mockReturnValue(deviceState({ error: new Error('Connection failed') }));
+      mockUseDevice.mockReturnValue(deviceState({ error: new BeacioError('CONNECTION_TIMEOUT', 'Connection failed') }));
       render(<ServiceExplorer device={mockDevice as unknown as BeacioDevice} />);
       const alert = screen.getByRole('alert');
-      expect(alert).toHaveTextContent('Connection failed');
+      expect(alert).toHaveTextContent(/^Your device did not respond in time\. Keep it close and powered on, then try again\.$/);
       expect(alert.querySelector('svg')).toBeNull();
     });
 
@@ -345,7 +345,7 @@ describe('ServiceExplorer', () => {
       await clickSettled(screen.getByLabelText('Expand Heart Rate'));
       const errorAlert = screen
         .getAllByRole('alert')
-        .find(alert => alert.textContent?.includes('Read failed'));
+        .find(alert => alert.textContent === 'Error: Something interrupted the connection. Switch your device off and on, then try again.');
       expect(errorAlert).toBeInTheDocument();
     });
   });

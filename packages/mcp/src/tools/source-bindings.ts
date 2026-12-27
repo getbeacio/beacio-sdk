@@ -1,12 +1,13 @@
 import {
-  getBindingIdentifiers, isArrayPattern, isAssignmentExpression, isAwaitExpression, isCallExpression,
-  isCatchClause, isClassDeclaration, isClassExpression, isForOfStatement, isFunction,
-  isFunctionDeclaration, isIdentifier, isImportDeclaration, isImportSpecifier, isMemberExpression,
-  isNewExpression, isObjectPattern, isObjectProperty, isOptionalCallExpression,
-  isOptionalMemberExpression, isScopable, isStringLiteral, isTSAsExpression, isTSNonNullExpression,
-  isVariableDeclaration, isVariableDeclarator,
+  getBindingIdentifiers, isArrayPattern, isAssignmentExpression, isAwaitExpression, isBlockStatement,
+  isBooleanLiteral, isCallExpression, isCatchClause, isClassDeclaration, isClassExpression, isConditionalExpression,
+  isForOfStatement, isFunction, isFunctionDeclaration, isIdentifier, isImportDeclaration,
+  isImportSpecifier, isLogicalExpression, isMemberExpression, isNewExpression, isNullLiteral,
+  isObjectPattern, isObjectProperty, isOptionalCallExpression, isOptionalMemberExpression,
+  isReturnStatement, isScopable, isStringLiteral, isTSAsExpression, isTSNonNullExpression, isTSSatisfiesExpression, isTSTypeAssertion,
+  isUnaryExpression, isVariableDeclaration, isVariableDeclarator, VISITOR_KEYS,
 } from '@babel/types';
-import type { CallExpression, Identifier, Node, OptionalCallExpression } from '@babel/types';
+import type { CallExpression, Function as BabelFunction, Identifier, Node, OptionalCallExpression, ReturnStatement } from '@babel/types';
 import { memberName } from './grants.js';
 
 export function isBluetooth(node: Node) {
@@ -14,11 +15,11 @@ export function isBluetooth(node: Node) {
     && memberName(node) === 'bluetooth' && isIdentifier(node.object, { name: 'navigator' });
 }
 
-type Kind = 'navigator' | 'window' | 'standard' | 'vendor' | 'ios' | 'backgroundSync' | 'peripheral'
+type Kind = 'navigator' | 'window' | 'standard' | 'vendor' | 'ios' | 'backgroundSync' | 'backgroundSyncGetter' | 'asyncBackgroundSyncGetter' | 'peripheral'
   | 'Beacio' | 'sdk' | 'useConnection' | 'useBluetooth' | 'useScan' | 'bluetoothHook' | 'scanHook'
   | 'sdkDevice' | 'sdkRead' | 'sdkWrite' | 'connectionHook' | 'useCharacteristic' | 'characteristicHook'
   | 'hookRead' | 'hookWrite'
-  | 'useBackgroundSync' | 'backgroundHook' | 'requestBackgroundConnection'
+  | 'useBackgroundSync' | 'backgroundHook' | 'requestBackgroundConnection' | 'declareProgram'
   | 'registerCharacteristicNotifications' | 'registerBeaconScanning'
   | 'useBeacio' | 'provider' | 'start' | 'requestLEScan' | 'requestDevice' | 'getDevices' | 'device'
   | 'createWriteSession' | 'writeSession' | 'encodeCurtainPosition' | 'SWITCHBOT_GATT'
@@ -62,7 +63,8 @@ function property(owner: Kind | undefined, name: string | undefined): Kind | und
   }
   if (owner === 'scanHook' && name === 'start') {return 'start';}
   if (owner === 'backgroundHook' && (name === 'requestBackgroundConnection'
-    || name === 'registerCharacteristicNotifications' || name === 'registerBeaconScanning')) {return name;}
+    || name === 'registerCharacteristicNotifications' || name === 'registerBeaconScanning'
+    || name === 'declareProgram')) {return name;}
 }
 
 interface Scope {
@@ -85,7 +87,8 @@ function lexicalBindings(nodes: Array<Node>, parents: Map<Node, Node>) {
     if (isFunction(node) || isClassExpression(node) || isCatchClause(node) || isImportDeclaration(node)) {
       declare(scope, node);
     }
-    if (isVariableDeclaration(node)) {
+    // "declare const navigator: any" describes the global. It does not shadow it.
+    if (isVariableDeclaration(node) && !node.declare) {
       if (node.kind === 'var') {
         let target = parent;
         while (target && !isFunction(target) && target.type !== 'Program') {target = parents.get(target);}
@@ -129,6 +132,13 @@ export function bindings(nodes: Array<Node>, parents: Map<Node, Node>) {
       }
     }
   }
+  function isNullishValue(node: Node | null | undefined): boolean {
+    if (!node) {return false;}
+    if (isNullLiteral(node) || isBooleanLiteral(node, { value: false })) {return true;}
+    if (isIdentifier(node, { name: 'undefined' })) {return !resolve(node);}
+    if (isUnaryExpression(node, { operator: 'void' })) {return true;}
+    return false;
+  }
   function kind(node: Node | null | undefined): Kind | undefined {
     if (isIdentifier(node)) {
       const id = resolve(node);
@@ -136,7 +146,30 @@ export function bindings(nodes: Array<Node>, parents: Map<Node, Node>) {
       if (node.name === 'navigator') {return 'navigator';}
       if (node.name === 'window' || node.name === 'globalThis') {return 'window';}
     }
-    if (isTSAsExpression(node) || isTSNonNullExpression(node)) {return kind(node.expression);}
+    if (isTSAsExpression(node) || isTSNonNullExpression(node) || isTSSatisfiesExpression(node) || isTSTypeAssertion(node)) {
+      return kind(node.expression);
+    }
+    // a && b gives a only when a is falsy, so a call on the result can only reach b.
+    if (isLogicalExpression(node, { operator: '&&' })) {return kind(node.right);}
+    if (isLogicalExpression(node) && (node.operator === '??' || node.operator === '||')) {
+      const left = kind(node.left);
+      const right = kind(node.right);
+      if (left === 'backgroundSync' && (right === 'backgroundSync' || isNullishValue(node.right))) {
+        return 'backgroundSync';
+      }
+      if (right === 'backgroundSync' && isNullishValue(node.left)) {return 'backgroundSync';}
+      return;
+    }
+    if (isConditionalExpression(node)) {
+      const consequent = kind(node.consequent);
+      const alternate = kind(node.alternate);
+      if ((consequent === 'backgroundSync' || isNullishValue(node.consequent))
+        && (alternate === 'backgroundSync' || isNullishValue(node.alternate))
+        && (consequent === 'backgroundSync' || alternate === 'backgroundSync')) {
+        return 'backgroundSync';
+      }
+      return;
+    }
     if (isMemberExpression(node) || isOptionalMemberExpression(node)) {
       const owner = kind(node.object);
       const entry = listEntry(owner);
@@ -154,6 +187,7 @@ export function bindings(nodes: Array<Node>, parents: Map<Node, Node>) {
         return;
       }
       const hook = kind(node.callee);
+      if (hook === 'backgroundSyncGetter') {return 'backgroundSync';}
       if (hook === 'useConnection') {return 'connectionHook';}
       if (hook === 'useCharacteristic') {return 'characteristicHook';}
       if (hook === 'createWriteSession') {return 'writeSession';}
@@ -166,6 +200,7 @@ export function bindings(nodes: Array<Node>, parents: Map<Node, Node>) {
     const call = node.argument;
     if (!isCallExpression(call) && !isOptionalCallExpression(call)) {return;}
     const method = kind(call.callee);
+    if (method === 'backgroundSyncGetter' || method === 'asyncBackgroundSyncGetter') {return 'backgroundSync';}
     if (method === 'requestDevice') {return 'sdkDevice';}
     if (method === 'getDevices') {return 'sdkDevices';}
     if (!isMemberExpression(call.callee) && !isOptionalMemberExpression(call.callee)) {return;}
@@ -174,6 +209,38 @@ export function bindings(nodes: Array<Node>, parents: Map<Node, Node>) {
     if (memberName(call.callee) === 'requestDevice') {return owner === 'sdk' ? 'sdkDevice' : 'device';}
     if (memberName(call.callee) === 'getDevices') {return owner === 'sdk' ? 'sdkDevices' : 'devices';}
   }
+  function collectReturns(node: Node, out: Array<ReturnStatement>) {
+    if (isReturnStatement(node)) {
+      out.push(node);
+      return;
+    }
+    if (isFunction(node) || isClassDeclaration(node) || isClassExpression(node)) {return;}
+    const keys = VISITOR_KEYS[node.type];
+    if (!keys) {return;}
+    for (const key of keys) {
+      const child = (node as unknown as Record<string, unknown>)[key];
+      if (Array.isArray(child)) {
+        for (const item of child) {
+          if (item && typeof item === 'object' && 'type' in item) {collectReturns(item as Node, out);}
+        }
+      } else if (child && typeof child === 'object' && 'type' in child) {
+        collectReturns(child as Node, out);
+      }
+    }
+  }
+  function returnsBackgroundSync(fn: BabelFunction): boolean {
+    if (fn.generator) {return false;}
+    if (!isBlockStatement(fn.body)) {return kind(fn.body) === 'backgroundSync';}
+    const statements: Array<ReturnStatement> = [];
+    for (const stmt of fn.body.body) {collectReturns(stmt, statements);}
+    let hasBackgroundSync = false;
+    for (const stmt of statements) {
+      if (!stmt.argument || isNullishValue(stmt.argument)) {continue;}
+      if (kind(stmt.argument) !== 'backgroundSync') {return false;}
+      hasBackgroundSync = true;
+    }
+    return hasBackgroundSync;
+  }
   // Keep the actual call that produced each stable value. Two SDK devices or
   // hooks in the same scope may have entirely different service grants.
   function producer(node: Node | null | undefined): CallExpression | OptionalCallExpression | undefined {
@@ -181,40 +248,54 @@ export function bindings(nodes: Array<Node>, parents: Map<Node, Node>) {
       const id = stable(node);
       return id && producers.get(id);
     }
-    if (isTSAsExpression(node) || isTSNonNullExpression(node)) {return producer(node.expression);}
+    if (isTSAsExpression(node) || isTSNonNullExpression(node) || isTSSatisfiesExpression(node) || isTSTypeAssertion(node)) {
+      return producer(node.expression);
+    }
+    if (isLogicalExpression(node, { operator: '&&' })) {return producer(node.right);}
     if (isAwaitExpression(node)) {return producer(node.argument);}
     if (isMemberExpression(node) || isOptionalMemberExpression(node)) {return producer(node.object);}
     if (isCallExpression(node) || isOptionalCallExpression(node)) {return node;}
   }
-  for (const n of nodes) {
-    if (isForOfStatement(n) && isVariableDeclaration(n.left)) {
-      const entry = listEntry(kind(n.right));
-      const id = n.left.declarations[0].id;
-      if (entry && isIdentifier(id)) {known.set(id, entry);}
-    }
-    if (!isVariableDeclarator(n)) {continue;}
-    const value = kind(n.init);
-    if (!value) {continue;}
-    const source = producer(n.init);
-    const record = (id: Identifier, type: Kind) => {
-      known.set(id, type);
-      if (source) {producers.set(id, source);}
-    };
-    if (isIdentifier(n.id)) {record(n.id, value);}
-    const entry = listEntry(value);
-    if (isArrayPattern(n.id) && entry) {
-      for (const element of n.id.elements) {
-        if (isIdentifier(element)) {record(element, entry);}
+  for (let pass = 0; pass < 4; pass++) {
+    const before = known.size;
+    for (const n of nodes) {
+      if (isFunctionDeclaration(n) && n.id && !changed.has(n.id) && returnsBackgroundSync(n)) {
+        known.set(n.id, n.async ? 'asyncBackgroundSyncGetter' : 'backgroundSyncGetter');
+      }
+      if (isForOfStatement(n) && isVariableDeclaration(n.left)) {
+        const entry = listEntry(kind(n.right));
+        const id = n.left.declarations[0].id;
+        if (entry && isIdentifier(id)) {known.set(id, entry);}
+      }
+      if (!isVariableDeclarator(n)) {continue;}
+      if (isIdentifier(n.id) && !changed.has(n.id) && isFunction(n.init) && returnsBackgroundSync(n.init)) {
+        known.set(n.id, n.init.async ? 'asyncBackgroundSyncGetter' : 'backgroundSyncGetter');
+        continue;
+      }
+      const value = kind(n.init);
+      if (!value) {continue;}
+      const source = producer(n.init);
+      const record = (id: Identifier, type: Kind) => {
+        known.set(id, type);
+        if (source) {producers.set(id, source);}
+      };
+      if (isIdentifier(n.id)) {record(n.id, value);}
+      const entry = listEntry(value);
+      if (isArrayPattern(n.id) && entry) {
+        for (const element of n.id.elements) {
+          if (isIdentifier(element)) {record(element, entry);}
+        }
+      }
+      if (isObjectPattern(n.id)) {
+        for (const prop of n.id.properties) {
+          if (!isObjectProperty(prop) || prop.computed || !isIdentifier(prop.value)) {continue;}
+          const key = isIdentifier(prop.key) ? prop.key.name : isStringLiteral(prop.key) ? prop.key.value : undefined;
+          const target = property(value, key);
+          if (target) {record(prop.value, target);}
+        }
       }
     }
-    if (isObjectPattern(n.id)) {
-      for (const prop of n.id.properties) {
-        if (!isObjectProperty(prop) || prop.computed || !isIdentifier(prop.value)) {continue;}
-        const key = isIdentifier(prop.key) ? prop.key.name : isStringLiteral(prop.key) ? prop.key.value : undefined;
-        const target = property(value, key);
-        if (target) {record(prop.value, target);}
-      }
-    }
+    if (known.size === before) {break;}
   }
   function stable(node: Node | null | undefined) {
     if (!isIdentifier(node)) {return;}

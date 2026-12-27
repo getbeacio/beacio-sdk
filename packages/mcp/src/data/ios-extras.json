@@ -1,10 +1,17 @@
 {
   "backgroundSync": {
-    "description": "Keep a granted device connected while Safari is hidden or the phone locks. requestBackgroundConnection is best effort. The companion can buffer up to one hour and 16 MB per site. Gaps can be silent. An overnight timeline needs documented device history.",
+    "description": "Keep a granted device connected while Safari is hidden or the phone locks. Works on iOS 26 and later with Live Activities on for beacio and a request made within 10 minutes of leaving the beacio app. Best effort. The companion can buffer up to one hour and 16 MB per site. Gaps can be silent and a value can arrive twice. An overnight timeline needs documented device history. To answer a device with Safari closed use backgroundRule.",
     "requires_app_store": true,
     "requires_companion": true,
     "fallback": "Keep live foreground readings. On reconnect rediscover services, resubscribe and mark gaps. Use event.timeStamp on the performance clock for delayed batches.",
     "teardown": "Tabs on one origin share a background connection. Store its id, type, createdAt (Unix ms), purpose and target locally. Recheck getRegistrations() before Stop. An id can survive a device change. If the time changed, a rule appeared or ownership is uncertain, use background settings in beacio. Otherwise call the listed handle’s unregister() and verify removal. Listing and removal are separate calls. Disconnect alone leaves registrations in place. A separately approved rule can survive unregister(). Check Stop in beacio too."
+  },
+  "backgroundRule": {
+    "description": "Answer a device with Safari closed, for example a lamp whose button sends a notification. The page says which notification counts and which bytes go back. The person approves it once in beacio. Works on iOS 26 and later on iPhone and iPad (not macOS). Needs neither Live Activities nor beacio opened first. Use it only for an effect that is harmless when it comes late, twice or not at all.",
+    "requires_app_store": true,
+    "requires_companion": true,
+    "fallback": "Below iOS 26, on a Mac and without a website pass the call rejects with NotSupportedError, and error.message says why. Show it, keep the connection and answer from the page while it is open.",
+    "teardown": "Stop is in beacio. An approved rule runs on after disconnect(), unregister() and page closure. An unanswered or declined offer leaves nothing running."
   },
   "notifications": {
     "description": "Alert on a characteristic change while Safari is hidden. Use a device that notifies Battery Level for this one-byte example. A Heart Rate Measurement starts with flags and has variable width. Registration alone cannot prove delivery.",
@@ -28,14 +35,21 @@
     "teardown": "End on return and bound the count and duration. Provide a visible Stop that disconnects the page. Unregister a companion program through its owned registration. Never restart on reconnect."
   },
   "peripheral": {
-    "description": "Let a central connect to a custom GATT service on the phone without a chooser. Test each requested direction separately. Match the expected bytes on the phone for writes with or without a response and on the central for reads, notifications or indications. A subscription alone cannot prove delivery.",
+    "description": "Let a central connect to a custom GATT service on the phone without a chooser. Test each requested direction separately. Match the expected bytes on the phone for writes with or without a response and on the central for reads, notifications or indications. A subscription alone cannot prove delivery. Keep Safari in front and the phone unlocked: in the background the phone may stop advertising and answering.",
     "requires_app_store": true,
-    "requires_companion": true,
+    "requires_companion": false,
     "fallback": "Offer a labelled simulated peer when the role is unavailable. A central cannot stand in for the requested GATT server.",
-    "teardown": "Disable sends and incoming actions, call stopAdvertising() and check advertising. Existing subscribers may remain. Verify the app stops data exchange, unsubscribe and disconnect the test central, then scan independently for continued advertising. destroy() only detaches routing."
+    "teardown": "Disable sends and incoming actions, call stopAdvertising() and check advertising. Existing subscribers may remain. Verify the app stops data exchange, unsubscribe and disconnect the test central, then scan independently for continued advertising. destroy() only detaches routing. A reload in the same tab keeps the service and the advertising, and the reloaded page cannot stop them. Close the tab to end both."
+  },
+  "peripheralRead": {
+    "description": "Advertise a read-only custom GATT service from the phone serving one static test byte (42) without a chooser. Requires a second BLE central to connect and read the characteristic. Keep Safari in front and the phone unlocked: in the background the phone may stop advertising and answering.",
+    "requires_app_store": true,
+    "requires_companion": false,
+    "fallback": "Offer a labelled simulated read when Bluetooth advertising is unavailable. A central cannot stand in for the requested GATT server.",
+    "teardown": "Call stopAdvertising() and confirm peripheral.advertising is false. Disconnect the test central, then scan independently for any remaining advertisements of the test service. A reload in the same tab keeps the service and the advertising, and the reloaded page cannot stop them. Close the tab to end both."
   },
   "liveActivity": {
-    "description": "The Lock Screen hold follows an existing connection when Show Live Activity is on and iOS allows Live Activities. No JavaScript API and no website pass. The latest value cannot replace history.",
+    "description": "The Lock Screen hold follows an existing connection on iOS 26 and later, while Show Live Activity is on, iOS allows Live Activities and the page connected within 10 minutes of leaving the beacio app. No JavaScript API and no website pass. The latest value cannot replace history.",
     "requires_app_store": true,
     "requires_companion": true,
     "fallback": "Show live readings while the page is open.",

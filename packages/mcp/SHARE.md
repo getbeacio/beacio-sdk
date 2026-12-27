@@ -6,7 +6,7 @@ If no HTTPS preview exists, the local CLI can share one static build for a test 
 
 ## Agent workflow
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
 
 Use the same launcher that listed `share`. If it is missing, keep the output private or use an authorized HTTPS site.
 

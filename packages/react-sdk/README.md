@@ -19,7 +19,7 @@ npm install @beacio/react @beacio/core
 
 ## Quick Start
 
-In a browser component, mount the provider above hooks. Trigger the chooser from a tap. Do not hide Connect if an availability query returns false. Approval can happen on that first tap.
+In a browser component, mount the provider above hooks. In the Next.js App Router put `'use client'` on the first line of that file. Trigger the chooser from a tap. Do not hide Connect if an availability query returns false. Approval can happen on that first tap.
 
 ```tsx
 import { BeacioProvider, useConnection } from '@beacio/react';
@@ -182,9 +182,112 @@ function Nearby() {
 
 ### `useBackgroundSync()`
 
-Use the [iOS extras](https://beacio.com/docs-md/premium.md) for a background connection, an alert when a value changes or a nearby beacon. Check `isSupported`, verify the website pass and running companion, and request permission for alerts. Inspect `list()` and check for errors first. A connection registration can preserve an older program.
+Background connections, rules, alerts, beacon scans and timed writes (`declareProgram`) on iPhone and iPad. The [iOS extras](https://beacio.com/docs-md/premium.md) list what each one needs.
 
-The hook exposes `requestBackgroundConnection`, `registerCharacteristicNotifications` and `registerBeaconScanning`. A failed operation can return null. Check `error`. Save the handle ID, target and purpose locally, then offer Stop with the matching handle's `unregister()`. Check the list again to confirm removal. The page can close while the registration remains active.
+After the person approves a website's rule for a device, beacio answers that device with Safari closed and the iPhone locked, and reconnects by itself. This pauses while Bluetooth is off and after the person swipes the beacio app away. Opening beacio starts it again. Offer the rule in the same tap as Connect. beacio asks the person in its own sheet.
+
+```tsx
+import { useEffect, useRef, useState } from 'react';
+import { useBackgroundSync, useBluetooth } from '@beacio/react';
+import type { BackgroundConnectionOptions } from '@beacio/react';
+
+// LAMP_SERVICE, BUTTON and LIGHT are your device's UUIDs. A press sends 01.
+const REPLIES = [Uint8Array.of(1), Uint8Array.of(0)]; // on, off, in turn
+
+function Lamp() {
+  const { requestDevice, error: pickError } = useBluetooth();
+  const { isSupported, registrations, requestBackgroundConnection, unregister, error } = useBackgroundSync();
+  const [offer, setOffer] = useState<BackgroundConnectionOptions | null>(null);
+  const [current, setCurrent] = useState(''); // the registration that this connection's offer made
+  const [problem, setProblem] = useState('');
+  const rule = registrations.find(({ id }) => id === current)?.rule;
+  const live = useRef(rule);
+  useEffect(() => { live.current = rule; }, [rule]);
+  const disconnect = useRef(() => {});
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => { gone.current = true; disconnect.current(); };
+  }, []);
+  const turn = useRef(0);
+  // The last tap is more than 5 seconds old. One more tap offers again.
+  const tapAgain = offer && error?.code === 'PERMISSION_DENIED';
+  const failure = pickError?.suggestion ?? (problem || (tapAgain ? undefined : error?.message));
+
+  const makeOffer = async (options: BackgroundConnectionOptions) => {
+    setOffer(options);
+    const made = await requestBackgroundConnection(options);
+    if (made?.rule) setCurrent(made.id);
+    if (!made || made.rule) return;
+    await unregister(made.id); // An older beacio made a plain background connection.
+    setProblem('Update beacio, then connect again.');
+  };
+
+  const connect = async () => {
+    setProblem('');
+    const device = await requestDevice({ filters: [{ services: [LAMP_SERVICE] }] });
+    if (!device || gone.current) return; // The person closed the chooser, or pickError has the reason.
+    disconnect.current();
+    const end = disconnect.current = () => device.disconnect();
+    device.on('disconnected', () => {
+      if (disconnect.current !== end) return; // A newer attempt has taken over.
+      setCurrent('');
+      setOffer(null);
+      setProblem('Disconnected. A rule that is on in beacio goes on without this page.');
+    });
+    setCurrent('');
+    await device.connect();
+    setProblem(''); // Also the message of an attempt that this tap has ended.
+    const service = await device.raw.gatt!.getPrimaryService(LAMP_SERVICE);
+    const button = await service.getCharacteristic(BUTTON);
+    const light = await service.getCharacteristic(LIGHT);
+    await button.startNotifications();
+    if (isSupported) await makeOffer({
+      deviceId: device.id,
+      rule: {
+        when: { characteristic: button, dataPrefix: Uint8Array.of(1) },
+        send: { characteristic: light, values: REPLIES },
+        name: 'Lamp button',
+      },
+    });
+    // After the offer: its reply says whether a rule approved on an earlier visit is running. A refused offer does not.
+    button.oncharacteristicvaluechanged = (event: Event) => {
+      if (live.current?.active) return; // beacio answers, also with this page open.
+      const late = performance.now() - event.timeStamp > 2000; // pressed while the page was paused
+      if (late || button.value?.getUint8(0) !== 1) return;
+      light.writeValueWithResponse(REPLIES[turn.current % 2]).catch((e: Error) => setProblem(e.message));
+      turn.current += 1;
+    };
+  };
+
+  const answer = rule && (rule.state === 'prompt'
+    ? 'Open beacio and answer there. Keep this page open until then.'
+    : `Rule ${rule.state}${rule.active ? ' and running' : ''}`);
+  return (
+    <section>
+      <button type="button"
+        onClick={() => void connect().catch((e: Error) => setProblem(e.message))}>Connect lamp</button>
+      {tapAgain && <button type="button"
+        onClick={() => void makeOffer(offer)}>Answer with Safari closed</button>}
+      <p role="status">{failure ?? answer}</p>
+    </section>
+  );
+}
+```
+
+- Rules need iOS 26 or iPadOS 26 (iPhone and iPad only, not macOS), the beacio app and a website pass. They need neither Live Activities nor beacio opened first.
+- Use a rule only for an effect that is harmless when it comes late, twice or not at all.
+- While `rule.active` is true beacio answers, also with the page open, so the page must not write the reply then. While it is false only the page can answer. The hook renders again when either changes.
+- A run lasts up to 8 hours. The next press then starts again with the first value, so a lamp that is still on needs a second press.
+- Until the person has answered in beacio, keep the page open, connected and subscribed, and the component mounted. On every later visit the same handler makes the same offer again. Once the person has answered, the reply is `granted` or `denied` at once. If beacio refuses that later offer, the approved rule can still be answering beside this page. The complete page below checks that.
+- The person stops an approved rule in beacio. It runs on after `unregister()`, `disconnect()` and page closure. An unanswered or declined offer leaves nothing running.
+- A website has one background connection and one rule, for one device. Offering a rule for another device can end the first device's rule. If the person has approved a rule for another device before, say so and wait for a tap before the offer. This component does not check it. The [complete page](https://beacio.com/docs-md/recipes.md#answer-a-device-with-safari-closed) does, with the approved `device.id` in `localStorage`.
+
+For every background call:
+
+- A failed request returns null and a failed `list()` returns `[]`. Every failed call sets `error`. Show `error.message`: it carries beacio's own reason. `error.suggestion` is a general text.
+- On a Mac `isSupported` is true, but these requests reject. Check `isMacSafari(navigator)` from `@beacio/core/detect` and hide the controls there.
+- `registrations` is one hook call's own copy, so call the hook once and pass the result down. It starts empty. `{ autoFetch: true }` reads it on mount but ignores a failed read. Before you say that no connection, alert or scan is running, call `list()` and check `error`. An empty list does not mean that no rule runs.
 
 ## Components
 
@@ -249,6 +352,16 @@ import { InstallationWizard } from '@beacio/react';
 />
 ```
 
+### Language
+
+`<InstallationWizard>`, `<DeviceScanner>` and `<ServiceExplorer>` take `lang` and `strings`, as `showInstallBanner()` does. Without `lang` they follow the browser's language. English and German are built in; every other [language pack](https://github.com/wklm/beacio-sdk/tree/main/packages/core/detect#languages) is a chunk of your own build, and the component speaks English until it is loaded.
+
+```tsx
+<DeviceScanner lang="de" strings={{ components: { scanner: { title: 'Meine Geräte' } } }} />
+```
+
+A failure is shown in the pack's words for its code. The error itself goes to `console.warn`.
+
 ## Error Handling
 
 All hooks return a `BeacioError` with `.code` and `.suggestion` fields:
@@ -308,23 +421,6 @@ Migration gotchas:
 ## Browser Support
 
 In Safari on iPhone or iPad, use the beacio extension. Chrome on Android and supported desktop browsers can provide standard Web Bluetooth. Check methods individually, including foreground scanning and [iOS background and peripheral features](https://beacio.com/docs-md/premium.md).
-
-## Publishing (maintainers)
-
-Published to npm as [`@beacio/react`](https://www.npmjs.com/package/@beacio/react)
-under the `@beacio` org (granular org read+write token required).
-The tarball ships only `dist/`, `README.md`, `CHANGELOG.md`, `AGENTS.md` and
-`LICENSE` (see `files` in `package.json`).
-
-```bash
-npm run build          # tsdown: ESM + CJS + native type declarations
-npm pack --dry-run     # verify tarball contents
-npm publish --access public            # production release
-npm publish --access public --tag beta # prerelease
-```
-
-> The former standalone `docs/MIGRATION.md`, `docs/API.md` and `PUBLISHING.md`
-> were folded into this README (archived 2026-07-02 — see git history).
 
 ## License
 

@@ -60,8 +60,7 @@ describe('home-screen-web-app sheet on a non-http(s) page', () => {
 
     const fallback = document.getElementById('bc-open-safari-fallback');
     expect(fallback).not.toBeNull();
-    expect(fallback?.textContent).toContain(EN_STRINGS.openInSafariFallback);
-    expect(fallback?.textContent).toContain('about:blank');
+    expect(fallback?.textContent).toBe(EN_STRINGS.openInSafariFallback.replace('{address}', 'about:blank'));
     // The install loop stays broken: no install CTA, no App Store link.
     expect(document.getElementById('bc-install')).toBeNull();
     expect(document.getElementById('beacio-banner')?.innerHTML).not.toContain('apps.apple.com');

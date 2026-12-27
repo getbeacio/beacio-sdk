@@ -98,10 +98,12 @@ describe('beacio_dev_list_structure', () => {
     expect(out.dir_count).toBeGreaterThanOrEqual(0);
   });
 
-  it('rejects path traversal attempts', () => {
-    expect(() => runListStructure({ rootPath: '../../etc/passwd' })).toThrow();
-    expect(() => runListStructure({ rootPath: '/etc/passwd' })).toThrow();
-    expect(() => runListStructure({ rootPath: '../../../tmp' })).toThrow();
+  it('answers a folder outside the project, or none, as a wrong argument', () => {
+    for (const rootPath of ['../../etc/passwd', '/etc/passwd', '../../../tmp', '..', '/', 'no-such-folder']) {
+      expect(() => runListStructure({ rootPath }), rootPath).toThrow(expect.objectContaining({
+        code: 'invalid_arguments', message: 'Choose a folder inside this project.',
+      }));
+    }
   });
 });
 

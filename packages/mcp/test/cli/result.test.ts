@@ -135,7 +135,7 @@ describe('local machine contract', () => {
     expect(created).not.toHaveProperty('html');
     expect(created).not.toHaveProperty('code');
     if (profile !== 'lock') {
-      const intent = profile === 'beacon' ? 'beacons' : profile === 'peripheral-chat' ? 'peripheral' : 'connect';
+      const intent = { beacon: 'beacons', 'peripheral-chat': 'peripheral', 'background-rule': 'background-rule' }[profile as string] ?? 'connect';
       expect(created).toMatchObject({ next: {
         effect: 'read', requiresApproval: false, argv: ['beacio', 'check', '--intent', intent, '--json'],
       } });
@@ -168,7 +168,7 @@ describe('check --intent', () => {
     expect(cliDescriptions.check.arguments['--intent'].enum).toContain(intent);
     const plan = runInstallPlan({ intent });
     const html = plan.actions.files_to_edit[0]?.insert;
-    const source = html ?? plan.code_snippet;
+    const source = html ?? plan.code_snippet!;
     write(html ? 'index.html' : 'client.js', source);
     const reference = runVerifyIntegration({ source, intent });
     const project = await cliResult('check', ['--intent', intent, '--brownfield']);

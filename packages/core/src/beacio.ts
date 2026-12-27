@@ -197,8 +197,8 @@ export class Beacio {
    * Access the background sync API for maintaining BLE connections and delivering
    * iOS notifications when Safari is not in the foreground.
    *
-   * Requires the companion app running in IPC relay mode. Returns a stub that
-   * throws `BLUETOOTH_UNAVAILABLE` when Bluetooth is unavailable, or
+   * Every registration needs the beacio app to be running, except the offer of a rule. `declareProgram`
+   * runs in the extension. Returns a stub that throws `BLUETOOTH_UNAVAILABLE` when Bluetooth is unavailable, or
    * `GATT_OPERATION_FAILED` when the extension runtime is missing.
    *
    * @see {@link BeacioBackgroundSync}

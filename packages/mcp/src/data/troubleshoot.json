@@ -27,6 +27,7 @@
       "Does the peripheral expose the needed characteristic? Inspect service.getCharacteristics() locally within the selected grants.",
       "Does the characteristic support the operation you issued? Check char.properties { read, write, writeWithoutResponse, notify, indicate }.",
       "Is the handle fresh? A handle captured before a disconnect fails with NetworkError after reconnect — re-fetch service/characteristic after every gatt.connect().",
+      "Does the message say “Rate limit exceeded”? An older beacio refused fast calls that way. Update the app. Current versions let them wait, so the page needs no delay for beacio. Await each call before the next one.",
       "Did you await gatt.connect() before getPrimaryService()?",
       "Is the peripheral bonded where bonding is required? Some characteristics reject reads/writes until pairing completes."
     ],

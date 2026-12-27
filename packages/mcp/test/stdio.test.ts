@@ -114,4 +114,4 @@ it.runIf(existsSync(entry))('starts the built stdio binary and reads the shipped
     }
     await expect(client.readResource({ uri: 'beacio://skills/web-bluetooth-device-app/unknown.md' })).rejects.toThrow();
   } finally { await client.close(); }
-}, 30_000);
+});

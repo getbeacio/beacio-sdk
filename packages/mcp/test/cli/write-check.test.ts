@@ -120,7 +120,7 @@ describe('BLE source checks across a browser entry', () => {
         await session.send('power', packet, channel);
       }`);
     expect(JSON.parse(run())).toMatchObject({ status: 'static_only', findings: [] });
-  }, 30_000);
+  });
 });
 
 it.each([

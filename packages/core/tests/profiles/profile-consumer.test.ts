@@ -27,7 +27,7 @@ it('compiles the consumer examples through the public package exports', () => {
   const diagnostics = compileProbes(pkg, [example, capabilities, control]);
   expect(diagnostics.filter((d) => d.fileName !== control.name)).toEqual([]);
   expect(diagnostics.some((d) => d.fileName === control.name)).toBe(true);
-}, 30_000);
+});
 
 it('delivers decoded heart-rate notifications until the consumer stops', async () => {
   const { device, characteristic, addEventListener, stopNotifications } = createConnectedDevice();

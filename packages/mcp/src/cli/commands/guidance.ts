@@ -20,7 +20,7 @@ function guidance(docs?: string) {
     '',
     'Safari has no native Web Bluetooth. The beacio extension supplies navigator.bluetooth on iPhone and iPad over HTTPS. Keep existing browser support. SDK optional.',
     quickstart,
-    'Without a local CLI, use `npx --yes --package=@beacio/mcp@' + version + ' beacio` for `beacio` once published.',
+    'Without a local CLI, use `npx -y beacio` for `beacio`.',
     'Use requestDevice from a tap or feature-test navigator.bluetooth.requestLEScan for broadcasts. For background connections, alerts, beacons and programs check window.beacioIOS.backgroundSync and beacio guide backgroundSync --json. Verify Stop in beacio.',
     'Advertise with window.beacioIOS.peripheral without a chooser. Check https://beacio.com/docs-md/premium.md for requirements and Stop.',
     'Try beacio devices or beacio app custom in a new directory for read-only discovery. Keep custom protocols.',

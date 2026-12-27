@@ -36,6 +36,7 @@
  * ------------------------------------------------------------------------- */
 [data-beacio-scanner] {
   font-family: var(--beacio-font-family);
+  text-align: start;
   color: var(--beacio-color-text);
   border: 1px solid var(--beacio-color-border);
   border-radius: var(--beacio-radius);
@@ -140,7 +141,7 @@
   border-radius: 0;
   background: transparent;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   transition: background-color 0.15s ease;
 }
 
@@ -225,6 +226,7 @@
  * ------------------------------------------------------------------------- */
 [data-beacio-explorer] {
   font-family: var(--beacio-font-family);
+  text-align: start;
   color: var(--beacio-color-text);
   border: 1px solid var(--beacio-color-border);
   border-radius: var(--beacio-radius);
@@ -326,7 +328,7 @@
   border: none;
   background: var(--beacio-color-bg-subtle);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   font-size: 14px;
 }
 
@@ -397,8 +399,7 @@
   [data-beacio-explorer] {
     padding: var(--beacio-spacing-md);
     border-radius: 0;
-    border-left: none;
-    border-right: none;
+    border-inline: none;
   }
 
   [data-beacio-scanner-header],

@@ -59,7 +59,10 @@ function subscribe(hr: boolean): string {
     }`}
     function gap(event) {
       if (run !== session) return;
-      byId('gap').textContent = 'Data gap. Reported loss count ' + (event.detail?.lostCount ?? 'unknown');
+      const lost = event.detail?.lostCount;
+      byId('gap').textContent = typeof lost === 'number' && Number.isFinite(lost)
+        ? 'Data gap. Reported loss count ' + lost
+        : 'Data gap while paused or locked. Reported loss count unknown';
     }
     characteristic.addEventListener('characteristicvaluechanged', onValue);
     characteristic.addEventListener('beacio:overflow', gap);
@@ -97,7 +100,7 @@ export function centralPage(profile: CentralProfile, extra?: { buttons: string; 
 <button id="start">${custom ? 'Find my device' : 'Connect'}</button>
 <button id="stop" disabled>Disconnect</button>
 <button id="sample">Try sample</button>
-<p id="gap"></p>
+<p id="gap" role="status"></p>
 ${extra?.buttons ?? ''}`;
 
   return page(title[profile], controls, `function supported() { return typeof navigator.bluetooth?.requestDevice === 'function'; }

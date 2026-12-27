@@ -1,7 +1,7 @@
 {
   "name": "@beacio/skill",
-  "version": "2.2.5",
-  "description": "Build Bluetooth LE web apps for iPhone and iPad Safari with background connections, alerts, timed writes and peripheral mode",
+  "version": "2.2.6",
+  "description": "Agent skill for building Bluetooth (BLE) web apps for Safari on iPhone and iPad: live values, background connections, alerts, rules and peripheral mode.",
   "main": "SKILL.md",
   "files": ["SKILL.md", "README.md", "AGENTS.md", "mcp-skill.json", "skills/web-bluetooth-device-app"],
   "scripts": {

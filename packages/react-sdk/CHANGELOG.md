@@ -2,9 +2,42 @@
 
 All notable changes to `@beacio/react` will be documented in this file.
 
+## 2.2.6
+
+- **Languages.** `InstallationWizard`, `DeviceScanner` and `ServiceExplorer` take `lang` and `strings`, as
+  `showInstallBanner()` of `@beacio/core/detect` does, and follow the browser's language without `lang`. German is
+  built in. To keep a component in English, pass `lang="en"`.
+- Each component sets `lang` and `dir` on its root and has no left or right side in its CSS. In Urdu and in the Indic
+  scripts it takes the line height of the font.
+- Fixed: text of `InstallationWizard` that did not fit went above the top of the screen. The sheet now ends at 90 % of
+  the screen and scrolls. It is 468 points wide at most, also on a page that sets `box-sizing: border-box` for
+  everything.
+- **Changed:** `DeviceScanner` and `ServiceExplorer` show the text for an error's code, the one `presentError()` shows,
+  instead of `error.message`. The error goes to `console.warn`.
+- Lockstep with App Store 2.2.6; every published `@beacio/*` package moves together.
+  `peerDependencies["@beacio/core"]` moves to `^2.2.6`.
+
 ## 2.2.5
 
-- No changes to the SDK. Released with the beacio app 2.2.5.
+- Lockstep with App Store 2.2.5; every published `@beacio/*` package moves together.
+  `peerDependencies["@beacio/core"]` moves to `^2.2.5`.
+- `useBackgroundSync()` renders the person's answer to a rule. When a rule's status changes, or the page is
+  shown again while the list holds a rule, `registrations` is read again, and a connection that ended with
+  its rule leaves the list. After a restart beacio lists an open question without its rule. `registrations`
+  keeps the rule then, so the answer still renders. `list()` does the same.
+- `useBackgroundSync().isSupported` is true as soon as Safari lets beacio run on the page, also before Web
+  Bluetooth is enabled for the site, so the first Connect tap can offer a rule. In 2.2.4 it could stay
+  false until a reload.
+- `useBackgroundSync()` adds `declareProgram(program)` for timed writes while the page is hidden. It
+  returns no handle, and `unregister()` does not stop the program. Set `stop` limits, and disconnect
+  the device to end it early.
+- `registrations` holds one connection: a new connection request replaces the earlier entry. A
+  registration with a known ID is no longer listed twice.
+- New type exports from `@beacio/core`: `BackgroundProgram*`, `BackgroundRule*`, `BeacioPeripheral*`,
+  `BeacioBackgroundPrograms`, `BeacioBackgroundSync`, `BeaconScanFilter`, `ConditionDecoder`,
+  `ConditionOperator`, `NotificationCondition` and `ReplyActionConfig`.
+- `useBluetooth().backgroundSync` is typed with `declareProgram`. Typed mocks of `UseBluetoothReturn`
+  and `UseBackgroundSyncReturn` need the new member.
 
 ## 2.2.4
 

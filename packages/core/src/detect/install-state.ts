@@ -258,7 +258,7 @@ export function buildReturnLink(): string {
  * end. `x-safari-<url>` is the WebKit scheme that hands a URL to Safari proper, so
  * a page trapped in a standalone web app (where Safari extensions never load) can
  * offer a single tap back into a real Safari tab
- * (project_safari_only_links — the same `x-safari-https://` form the website uses).
+ * (the same `x-safari-https://` form the website uses).
  *
  * Only http(s) is mapped; anything else (about:, file:, javascript:, a non-URL, or
  * the empty off-DOM page URL) returns the EMPTY-STRING sentinel rather than

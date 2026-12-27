@@ -1,12 +1,27 @@
 {
   "name": "beacio",
-  "version": "2.2.5",
+  "displayName": "beacio",
+  "version": "2.2.6",
   "description": "Build Bluetooth LE web apps for iPhone or iPad Safari with background connections and peripheral mode.",
   "author": {
     "name": "beacio",
-    "url": "https://beacio.com"
+    "email": "support@beacio.com"
   },
   "homepage": "https://beacio.com",
   "repository": "https://github.com/wklm/beacio-sdk",
-  "license": "MIT"
+  "license": "MIT",
+  "logo": ".claude-plugin/icon.png",
+  "category": "Developer Tools",
+  "keywords": [
+    "web-bluetooth",
+    "ble",
+    "bluetooth",
+    "safari",
+    "ios",
+    "ipad",
+    "gatt",
+    "background-sync",
+    "peripheral"
+  ],
+  "skills": "./skills/"
 }

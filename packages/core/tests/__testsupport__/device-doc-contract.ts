@@ -251,7 +251,7 @@ export const DEVICE_DOC_CONTRACT: DocContract = {
       returns: true,
       throws: [],
       examples: 0,
-      textSha256: '80b0f7c4943da1fec7b65cd51cb5c44e46e014b7676b0897c45982a88ec9df82',
+      textSha256: 'c7c1ec89daff65412f985c1a1488c88827b8d2285f7e6e1854c06a016f4a29d6',
     },
   ],
   notifications: [

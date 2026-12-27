@@ -4,7 +4,7 @@
 
 # @beacio/core — Bluetooth LE for web apps
 
-Safari has no built-in Web Bluetooth. The free **beacio Safari extension** provides `navigator.bluetooth` on iPhone and iPad. Existing Web Bluetooth apps can work with no code changes. The SDK is optional. Keep native support on other platforms and preserve the user's framework, visual design and BLE protocol.
+This optional SDK adds typed errors, reconnects, notification streams, windowed writes and device profiles. Safari has no built-in Web Bluetooth. The free **beacio Safari extension** provides `navigator.bluetooth` on iPhone and iPad. Existing Web Bluetooth apps can work with no code changes. Keep native support on other platforms and preserve the user's framework, visual design and BLE protocol.
 
 [Start with runnable HTML](https://beacio.com/docs-md/quickstart.md) · [iOS background and peripheral features](https://beacio.com/docs-md/premium.md)
 
@@ -251,7 +251,7 @@ await device.connectWithRetry({
 
 ## Writes and MTU-aware chunking
 
-**Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and approve persistent actions separately. Never automate firmware or bypass vendor authentication.
+**Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and timed program. beacio asks before a rule. Never automate firmware or bypass vendor authentication.
 
 See [consent and packet validation](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/devices#write-consent) for supported commands. Use the write mode the protocol requires. The default is `'with-response'`. Split data only if the device can reassemble it. Never replay a write without protocol support and user authorization.
 
@@ -429,7 +429,7 @@ Not every error is a `BeacioError`, so check `err instanceof BeacioError` first,
 MCP server for coding agents (Claude Code, Cursor, Copilot):
 
 ```
-npx --yes --package=@beacio/mcp@2.2.4 beacio-mcp
+npx -y beacio-mcp
 ```
 
 [Agent reference](https://beacio.com/llms-full.txt)

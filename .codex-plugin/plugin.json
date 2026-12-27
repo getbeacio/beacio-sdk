@@ -1,6 +1,6 @@
 {
   "name": "beacio",
-  "version": "2.2.5",
+  "version": "2.2.6",
   "description": "Build Bluetooth LE web apps for iPhone or iPad Safari with background connections and peripheral mode.",
   "author": {
     "name": "beacio",
@@ -13,7 +13,7 @@
   "interface": {
     "displayName": "beacio",
     "shortDescription": "Build Bluetooth LE web apps for iPhone and iPad",
-    "longDescription": "Build Bluetooth LE web apps for iPhone or iPad Safari with background connections and peripheral mode. Use to create, adapt or debug Web Bluetooth sites, BLE device controls, sensor dashboards, custom GATT protocols, locked-screen sessions, alerts, beacon scans, timed writes or advertising a service from a phone. Examples include heart rate wearables, smart lights, hardware wallets, scooters and custom telemetry. Covers the beacio extension and real-device testing.",
+    "longDescription": "Build Bluetooth LE web apps for iPhone or iPad Safari with background connections and peripheral mode. Use to create, adapt or debug Web Bluetooth sites, BLE device controls, sensor dashboards, custom GATT protocols, locked-screen sessions, answering a device with Safari closed, alerts, beacon scans, timed writes or advertising a service from a phone. Examples include heart rate wearables, smart lights, hardware wallets, scooters and custom telemetry. Covers the beacio extension and real-device testing.",
     "developerName": "beacio",
     "category": "Developer Tools",
     "websiteURL": "https://beacio.com",

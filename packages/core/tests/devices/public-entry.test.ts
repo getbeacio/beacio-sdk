@@ -53,7 +53,7 @@ it('compiles the public examples and rejects invalid models and unsafe grants', 
   expect(new Set(diagnostics.map(({ fileName }) => fileName))).toEqual(
     new Set(controls.map(({ name }) => name)),
   );
-}, 30_000);
+});
 
 it.each(['import', 'require'] as const)(
   'loads the built %s entry offline and decodes cross-window notifications',

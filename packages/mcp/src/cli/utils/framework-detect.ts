@@ -37,10 +37,19 @@ interface PackageJson {
   [key: string]: unknown;
 }
 
+/** A project file that the person can repair. The message names the file, never its path or content. */
+export class ProjectFileError extends Error {}
+
 function readPackageJson(projectPath: string): PackageJson | null {
   const pkgPath = join(projectPath, 'package.json');
   if (!existsSync(pkgPath) || !lstatSync(pkgPath).isFile()) {return null;}
-  return JSON.parse(readFileSync(pkgPath, 'utf8')) as PackageJson;
+  // Some Windows editors write a byte order mark. npm accepts it.
+  const text = readFileSync(pkgPath, 'utf8').replace(/^\uFEFF/, '');
+  try {
+    return JSON.parse(text) as PackageJson;
+  } catch {
+    throw new ProjectFileError('package.json is not valid JSON. Fix it, then run the command again.');
+  }
 }
 
 function detectPackageManager(projectPath: string): 'npm' | 'yarn' | 'pnpm' | 'bun' {

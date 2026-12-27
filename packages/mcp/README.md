@@ -1,27 +1,27 @@
 # @beacio/mcp
 
-Build Bluetooth Low Energy web apps with your own coding agent. **Safari has no native Web Bluetooth. The [beacio Safari extension](https://beacio.com/setup) supplies `navigator.bluetooth` on iPhone and iPad.** Keep the same web app in browsers with native support. The SDK is optional.
+A local MCP server and CLI that help your own coding agent build Bluetooth Low Energy web apps. **Safari has no native Web Bluetooth. The [beacio Safari extension](https://beacio.com/setup) supplies `navigator.bluetooth` on iPhone and iPad.** Keep the same web app in browsers with native support. The SDK is optional.
 
-beacio also lets your page request a connection while Safari is hidden, deliver alerts, monitor nearby beacons, run a bounded write program, or turn the phone into a GATT peripheral. Bring your own service UUIDs and documented protocols. The built-in examples are starting points for any BLE app.
+beacio also lets your page request a connection while Safari is hidden, answer a device with Safari closed, deliver alerts, monitor nearby beacons, run a bounded write program, or turn the phone into a GATT peripheral. Bring your own service UUIDs and documented protocols. The built-in examples are starting points for any BLE app.
 
 ## Give your agent a starting point
 
 The [quickstart](https://beacio.com/docs-md/quickstart.md) works on its own. For a local MCP client with stdio support, add this entry to its configuration.
-
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`. Use the configuration below once npm lists 2.2.5.
 
 ```json
 {
   "mcpServers": {
     "beacio": {
       "command": "npx",
-      "args": ["--yes", "--package=@beacio/mcp@2.2.5", "beacio-mcp"]
+      "args": ["-y", "beacio-mcp"]
     }
   }
 }
 ```
 
-The package supplies two binaries. Select `beacio-mcp` for MCP and `beacio` for local project commands. Use a supported Node.js LTS release. The minimum runtime for this package is Node.js 22.18.0. The initial package installation may download dependencies. The server runs locally, uses bundled examples and makes no network requests. Your agent runs on your side. It controls what you send to its model provider.
+**CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
+
+The package supplies `beacio-mcp` for MCP and `beacio` for local project commands. Two small npm packages with these names start the newest release. To stay on one version, use `npx --yes --package=@beacio/mcp@<version> beacio-mcp`. Use a supported Node.js LTS release. The minimum runtime for this package is Node.js 22.18.0. On Node 24 use 24.11.0 or later. The initial package installation may download dependencies. The server runs locally, uses bundled examples and makes no network requests. Your agent runs on your side. It controls what you send to its model provider.
 
 Start with `beacio_install_plan` and `{}`. The response includes a standalone page, Safari setup, an overview of the extra features and documentation links. For a specific goal, set the optional `intent` field. For example, `{"intent":"peripheral"}` gives the phone the server role and skips the device chooser.
 
@@ -29,6 +29,7 @@ Start with `beacio_install_plan` and `{}`. The response includes a standalone pa
 | --- | --- | --- |
 | Connect to an existing BLE device | `connect` | Select the device and inspect its documented service locally. |
 | Keep a sensor connected while hidden | `background` | Compare delayed readings to device history. Mark gaps. |
+| Answer a device's button with Safari closed | `background-rule` | Approve the rule in beacio, close Safari and press the button. Then tap Stop in beacio. |
 | Notify on a value change | `alerts` | Confirm notification permission and actual alert delivery. |
 | Notice a nearby advertisement | `nearby` | Scan while visible. For background alerts use `beacio_ios_extras_guide` with `beacons`. |
 | Let another device connect to the phone | `peripheral` | Match the expected bytes on the receiving device for each requested direction. Verify Stop on both devices. |
@@ -41,7 +42,7 @@ Start with `beacio_install_plan` and `{}`. The response includes a standalone pa
 
 **For a custom device**, use `{"profile":"custom"}`. Choose a listed service or enter any service UUID in the page to inspect granted characteristics. You can explicitly look for all the listed services without reading any values. The shared SwitchBot service requires separate model evidence. A writable property alone cannot establish what a command does. Keep unknown devices read-only. Respect blocklists. Never automate DFU.
 
-**Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and approve persistent actions separately. Never automate firmware or bypass vendor authentication.
+**Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and timed program. beacio asks before a rule. Never automate firmware or bypass vendor authentication.
 
 ## Try it in Safari
 
@@ -49,7 +50,7 @@ Start with `beacio_install_plan` and `{}`. The response includes a standalone pa
 2. Run the existing build and tests. Open an authorized HTTPS preview directly in Safari, outside the builder's frame. If needed, [set up beacio](https://beacio.com/setup) and allow it on the site.
 3. Start the chooser directly from a tap for central apps. Advertisement-only apps can use `navigator.bluetooth.requestLEScan()` from a tap. No chooser or website pass is needed for a foreground scan. Check each extra separately on the phone and verify Stop. Describe simulated, blocked and verified features separately.
 
-[Background sync, scans, programs and peripheral mode](https://beacio.com/docs-md/premium.md) require a website pass for a top-level HTTPS DNS hostname. Open the site outside an embedded preview. IP addresses and localhost cannot use the four features. An unregistered website can try them for 30 days from the first request for its pass. No email or form is needed. Background connections, alerts, beacon scans and peripheral mode need the companion app. A declared program runs in the extension for up to five minutes and may stop sooner. Standard BLE and the automatic Lock Screen hold require no website pass.
+[Background sync, scans, programs and peripheral mode](https://beacio.com/docs-md/premium.md) require a website pass for a top-level HTTPS DNS hostname. Open the site outside an embedded preview. IP addresses and localhost cannot use the four features. An unregistered website can try them for 30 days from the first request for its pass. No email or form is needed. Background connections, alerts and beacon scans need the companion app. Background connections and rules need iOS 26 or iPadOS 26. A declared program runs in the extension for up to five minutes and may stop sooner. Standard BLE and the automatic Lock Screen hold require no website pass.
 
 First use needs no registration. Use the operator’s stable production HTTPS origin. Never register temporary previews. For a [claimed hosted app](PREVIEW.md#website-registration), verify its status privately with permission and arrange a manual authority check.
 
@@ -102,7 +103,7 @@ beacio migrate
 beacio check --brownfield
 ```
 
-- `check` reports static evidence for JavaScript, TypeScript, JSX, TSX, HTML and component scripts. A package or banner alone cannot demonstrate Bluetooth use. The checker follows local scripts, static imports and literal `import()` paths. Check service grants, characteristic access and write consent on each device. The scan skips filesystem links, generated, vendor and test directories and reports size or traversal limits. For recognizable SwitchBot Curtain code it also checks characteristic roles, movement permission and final readback. Test any customized logic separately.
+- `check` reports static evidence for JavaScript, TypeScript, JSX, TSX, HTML and component scripts. A package or banner alone cannot demonstrate Bluetooth use. The checker follows local scripts, static imports and literal `import()` paths, also without a file extension if the page needs a build tool. Check service grants, characteristic access and write consent on each device. The scan skips filesystem links, generated, vendor and test directories and reports size or traversal limits. For recognizable SwitchBot Curtain code it also checks characteristic roles, movement permission and final readback. Test any customized logic separately.
 - Keep intentional runtime choices such as the custom finder. On `review_findings`, trace every required service to its grant locally. If all findings are resolved and `next.afterLocalReview` is present, follow that offline action. The verdict remains `review`. Use `recheck.argv` after code changes. If `truncated` is true, address the listed findings and recheck for more. The CLI and MCP prioritize errors over advisory findings.
 - `migrate` targets a static HTML entry and directly referenced local scripts. Preview first. It can correct a stale Safari setup alert and add a missing service grant supported by the code. It preserves prior grants and never inserts a bootstrap or guesses a protocol.
 - `beacio init` creates a read-only `index.html` in an empty project and preserves existing files. The optional `--framework` flag remains accepted.
@@ -142,9 +143,9 @@ All ten consumer tools run locally. Use redacted snippets only. Keep keys, healt
 | `beacio_install_plan` | Start with an optional goal. Use `include_ios_extras` for additional fallback and teardown details. |
 | `beacio_patch_existing_app` | Preview edits to one local source. Check the original slice and apply edits in descending UTF-16 offset order. |
 | `beacio_verify_integration` | Get a checklist or inspect a redacted snippet with `source`, optional `format` and optional `intent`. |
-| `beacio_example` | Return standalone HTML and its script for `custom`, `heart-rate`, `battery`, `cgm`, `lock`, `beacon`, `peripheral-chat`, `switchbot-curtain` or `switchbot-curtain-3`. |
+| `beacio_example` | Return standalone HTML and its script for `custom`, `heart-rate`, `battery`, `cgm`, `lock`, `beacon`, `peripheral-chat`, `background-rule`, `switchbot-curtain` or `switchbot-curtain-3`. |
 | `beacio_detect_ios_support` | Check standard Bluetooth and individual iOS methods separately from the tap. |
-| `beacio_ios_extras_guide` | Look up `backgroundSync`, `notifications`, `beacons`, `programs`, `peripheral`, `liveActivity` or the `whiteLabel` service. |
+| `beacio_ios_extras_guide` | Look up `backgroundSync`, `backgroundRule`, `notifications`, `beacons`, `programs`, `peripheral`, `peripheralRead`, `liveActivity` or the `whiteLabel` service. |
 | `beacio_prepare_registration_request` | Prepare an optional website registration request for explicit review. |
 | `beacio_troubleshoot` | Recover from setup, connection, GATT or notification problems. |
 | `beacio_report_draft` | Preview a redacted problem report offline. Ask before opening the GitHub link or submitting. |
@@ -154,7 +155,7 @@ Use `--developer` for four extra project tools. `beacio_dev_best_practices` read
 
 ## Resources
 
-Read `beacio://docs/quickstart` for a standalone example. The resource list also includes UUIDs, optional SDK profiles, errors, TypeScript signatures and release notes. The workspace build bundles verified skill files under `beacio://skills/web-bluetooth-device-app/SKILL.md` and its sibling `references/` directory. They are standard read-only MCP resources. Your client controls whether to load a skill.
+Read `beacio://docs/quickstart` for a standalone example. The resource list also includes UUIDs, optional SDK profiles, errors, TypeScript signatures and release notes. This package bundles verified skill files under `beacio://skills/web-bluetooth-device-app/SKILL.md` and its sibling `references/` directory. They are standard read-only MCP resources. Your client controls whether to load a skill.
 
 ## Links
 

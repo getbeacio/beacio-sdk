@@ -4,6 +4,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { DeviceScanner } from '../../src/components/DeviceScanner';
 import { useScan } from '../../src/hooks/useScan';
 import { useDevice } from '../../src/hooks/useDevice';
+import { BeacioError } from '@beacio/core';
 
 // Mock the hooks
 vi.mock('../../src/hooks/useScan');
@@ -78,7 +79,7 @@ describe('DeviceScanner', () => {
       render(<DeviceScanner />);
       
       expect(screen.getByText('Stop Scan')).toBeInTheDocument();
-      expect(screen.getByText('Searching for devices...')).toBeInTheDocument();
+      expect(screen.getByText('Searching for devices…')).toBeInTheDocument();
       expect(screen.queryByText(/●/)).toBeNull();
       expect(screen.queryByText(/^Scanning$/)).toBeNull();
     });
@@ -102,7 +103,7 @@ describe('DeviceScanner', () => {
 
       expect(screen.getAllByRole('status')).toHaveLength(1);
       expect(screen.getByRole('status')).toBe(status);
-      expect(status).toHaveTextContent('Searching for devices...');
+      expect(status).toHaveTextContent('Searching for devices…');
       // The pulse dots are decoration, not a second announced signal.
       expect(status.querySelector('[data-beacio-scanner-animation]')).toHaveAttribute('aria-hidden', 'true');
     });
@@ -135,7 +136,7 @@ describe('DeviceScanner', () => {
     });
 
     it('should show error state', () => {
-      const error = new Error('Bluetooth not available');
+      const error = new BeacioError('BLUETOOTH_UNAVAILABLE', 'Web Bluetooth API not available');
       mockUseScan.mockReturnValue({
         scanState: 'idle',
         devices: [],
@@ -147,8 +148,7 @@ describe('DeviceScanner', () => {
 
       render(<DeviceScanner />);
       
-      expect(screen.getByText('Bluetooth not available')).toBeInTheDocument();
-      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(/^Turn Bluetooth on, then try again\.$/);
     });
   });
 
@@ -474,7 +474,7 @@ describe('DeviceScanner', () => {
       const deviceButton = screen.getByRole('button', { name: /Test Device 1/ });
       fireEvent.click(deviceButton);
       
-      expect(screen.getByText('Connecting...')).toBeInTheDocument();
+      expect(screen.getByText('Connecting…')).toBeInTheDocument();
       expect(deviceButton).toBeDisabled();
       
       // Then update to connected
@@ -555,13 +555,13 @@ describe('DeviceScanner', () => {
         start: mockStart,
         stop: mockStop,
         clear: mockClear,
-        error: new Error('Test error')
+        error: new BeacioError('SCAN_ALREADY_IN_PROGRESS')
       } as unknown as ReturnType<typeof useScan>);
 
       render(<DeviceScanner />);
       
       const alert = screen.getByRole('alert');
-      expect(alert).toHaveTextContent('Test error');
+      expect(alert).toHaveTextContent(/^A device search is already running\. Wait a moment, then try again\.$/);
       expect(alert.querySelector('svg')).toBeNull();
     });
   });

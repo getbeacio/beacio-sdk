@@ -40,6 +40,8 @@ Call the function from a button handler and display its result or the error. For
 - `ble.requestDevice(options?)` — opens device picker, returns `BeacioDevice`
 - `ble.getAvailability()` — availability hint. Keep the first tap available.
 - `device.connect()` / `device.disconnect()` — GATT connection lifecycle
+- `ble.backgroundSync` — background connections, rules, alerts, beacon scans and timed writes on iPhone and iPad (not macOS). [What each one needs](https://beacio.com/docs-md/premium.md)
+- `ble.peripheral` — the phone as a BLE peripheral, on iPhone and iPad (not macOS). [How to start and stop it](https://beacio.com/docs-md/premium.md#make-the-phone-a-ble-peripheral)
 - `device.read(service, characteristic)` — read a characteristic value
 - `device.write(service, characteristic, value)` — write with response
 - `device.writeWithoutResponse(service, characteristic, value)` — write without response

@@ -2,6 +2,7 @@ import type { MockedClass } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import React from 'react';
+import { sidedDeclarations } from '../../core/tests/detect/__testsupport__/sided-css';
 import { InstallationWizard } from '../src/components/InstallationWizard';
 import { ExtensionDetector } from '../src/core/ExtensionDetector';
 import { renderSettled } from './helpers/settle';
@@ -297,6 +298,15 @@ describe('styles.css', () => {
   it('parses every rule, including rules nested in @media', () => {
     expect(rules.length).toBeGreaterThan(50);
     expect(rules.some((rule) => rule.atRules.includes('@media (max-width: 480px)'))).toBe(true);
+  });
+
+  it('names no left or right side, and aligns each component by its own direction', () => {
+    const blocks = rules.map(({ declarations }) => `{${declarations.map(({ property, value }) => `${property}:${value}`).join(';')}}`);
+    expect(sidedDeclarations(blocks.join('\n'))).toEqual([]);
+    for (const root of ['[data-beacio-scanner]', '[data-beacio-explorer]']) {
+      const own = rules.filter((rule) => rule.atRules.length === 0 && rule.selectors.includes(root));
+      expect(declared(own, ['text-align'])).toEqual(['start']);
+    }
   });
 
   it('scopes every selector to beacio elements so it never styles the integrator page', () => {

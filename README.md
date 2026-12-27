@@ -13,7 +13,7 @@ Safari has no built-in Web Bluetooth. The free **beacio Safari extension** provi
 
 [Copy the guide for your agent](https://beacio.com/docs#build-with-an-agent) · [Runnable HTML](https://beacio.com/docs-md/quickstart.md) · [Custom protocols](https://beacio.com/docs-md/recipes.md) · [Agent instructions](AGENTS.md)
 
-For a wearable, a light or a custom controller, choose the behavior first. Stream live values from GATT or observe advertisements without connecting. For [iOS features](https://beacio.com/docs-md/premium.md), consider a connection that continues while locked, a local alert, a bounded sequence of background writes or a phone acting as a GATT peripheral. Feature-test each method. Check the companion and [website pass](https://beacio.com/docs#registered-websites) before relying on an extra.
+For a wearable, a light or a custom controller, choose the behavior first. Stream live values from GATT or observe advertisements without connecting. For [iOS features](https://beacio.com/docs-md/premium.md), consider a connection that continues while locked, a [rule that answers the device with Safari closed](#offer-a-rule), a local alert, a bounded sequence of background writes or a phone acting as a GATT peripheral. Feature-test each method. Check the companion and [website pass](https://beacio.com/docs#registered-websites) before relying on an extra.
 
 **Working with a device?** Check the [protocol guide and sample packets](packages/core/src/devices/README.md) for sensors, Nordic UART, blinds, lights, plugs and curtains, or bring your own documented protocol. [Try the curtain simulator](examples/curtain/). You can inspect a service locally without sending readings to an agent. The examples distinguish documented commands and synthetic tests from verified hardware.
 
@@ -37,17 +37,16 @@ await char.startNotifications();
 ```
 
 While Safari is in the background, iOS pauses the page. beacio keeps the values
-it receives, up to a limit per tab, and the page gets them in order, one event
-each, when it runs again. If beacio had to drop values, the characteristic fires
+it receives, up to a limit per tab, and the page gets them when it
+runs again. If beacio had to drop values, the characteristic fires
 a `beacio:overflow` event. After a longer lock, iOS may stop beacio's own
 listening while the beacio app keeps the device connected. The values the device
 sends meanwhile are not kept unless the site has a background registration for
 the device. When the page runs again, each characteristic that missed values
 fires one `beacio:overflow` event without `detail.lostCount` (the number is
-unknown), between the values from before the gap and the new ones. If reported,
-`detail.lostCount` counts values beacio
-dropped before the page could receive them, a value dropped to make room for a
-newer value of the same characteristic included. `event.timeStamp` is when
+unknown). `detail.lostCount` counts values beacio dropped, also to
+make room for newer ones of the same characteristic. After a return it can
+include values that still arrive. `event.timeStamp` is when
 beacio received each value, on the page's `performance.now()` clock, so a page
 can skip a value that is no longer recent:
 
@@ -60,6 +59,8 @@ char.addEventListener('characteristicvaluechanged', (ev) => {
 Compare a value's time with `performance.now()` read in the handler, or with
 other values' times: after the phone slept, a held value's time can lie before
 a reading the page took before it was hidden.
+
+Not every loss is reported, and a value can arrive twice. If order or completeness matters, have the device number its messages.
 
 The other events a device causes carry their time the same way:
 `advertisementreceived` (when beacio's scan received the advertisement),
@@ -88,7 +89,7 @@ Use the example's LED emulator or your own documented protocol. Check the servic
 
 Use one tab: this site’s pages share one background connection. If you have an older tab open, close it and check this site’s background settings in beacio before starting again. Look for **Use one tab** under **Good to know** on the new page. After a reload, Stop removes only a background connection that matches the demo's saved lamp record. The LED keeps its last state. If the record is missing or the connection has changed, review the registrations in beacio before stopping anything.
 
-This uses background sync, an iOS extra that needs the beacio app and a website pass for the website that calls it. The demo's background connection works from iOS 26. See https://beacio.com/docs#api-background-sync and https://beacio.com/docs#registered-websites.
+This uses background sync, an iOS extra that needs the beacio app and a website pass for the website that calls it. Explicit background connections and companion programs need iOS 26 or iPadOS 26, Live Activities on for beacio, and a request made within 10 minutes of leaving the beacio app. See https://beacio.com/docs#api-background-sync.
 
 A website’s 30 days start with the first request for its website pass. A private preview and a separate production origin have independent periods. Offer registration only for the exact stable production origin. Follow the [registration guide](https://beacio.com/docs#registered-websites) while intake is closed or uncertain. Send only after verifying intake is open and obtaining explicit operator approval. Email confirmation, proof of control and staff review precede activation.
 
@@ -98,98 +99,79 @@ The whole demo, a step-by-step guide and a Bluetooth LED emulator for a Mac or L
 
 ## Offer a rule
 
-The companion can reply to a matching GATT notification while Safari is closed. Platform support for background rules starts with iOS 26 and iPadOS 26. Check that the installed beacio release supports rules. **Synthetic fixture only.** Here a test device sends `01` and expects alternating `01` and `00` replies. A service such as `FFF0` cannot identify a device or establish those commands. Use only a verified protocol and noncritical effects. Confirm every critical write manually.
+After the person approves a website's rule for a device, beacio answers that device with Safari closed and the iPhone locked, and reconnects by itself. This pauses while Bluetooth is off and after the person swipes the beacio app away. Opening beacio starts it again. The rule ends when the person removes it, or after 30 days with no use and no connection.
 
-Check [rule support, website pass and recovery](https://beacio.com/docs-md/premium.md#reply-to-a-gatt-notification) and review existing work in beacio and `getRegistrations()` first. From a Connect tap, grant the services, connect, discover both characteristics and await `trigger.startNotifications()`. Discovery can outlast the gesture. Use a separate **Offer** button showing the target, trigger, persistent effect, limits and Stop instructions. Require consent before offering. The person approves the rule in beacio.
+Rules need iOS 26 or iPadOS 26 (iPhone and iPad only, not macOS), the beacio app and a website pass. They need neither Live Activities nor beacio opened first. Use a rule only for an effect that is harmless when it comes late, twice or not at all.
 
-Bind the button and a status output once per ready session. Pass its current `device`, `trigger`, `reply` and an `AbortSignal` in `session`. Abort on disconnect, subscription end or session replacement. Rediscover and resubscribe before binding again.
+Offer the rule in the same tap as Connect: after `await button.startNotifications()` call `await answerWithSafariClosed(device, button, light)`. A refused offer never ends the connection. [Complete page](https://beacio.com/docs-md/recipes.md#answer-a-device-with-safari-closed)
+
+The page needs no consent step of its own. beacio shows the notification “Review a rule from {site}”. With its notifications off, the question waits until the person opens beacio. Say so on the page while `rule.state` is `prompt`.
 
 ```js
-function bindTestRule(session, offer, output) {
-  const { device, trigger, reply, signal } = session;
+async function answerWithSafariClosed(device, button, light) {
   const sync = window.beacioIOS?.backgroundSync;
-  const ready = () => !signal.aborted && device.gatt?.connected && session.device === device &&
-    session.trigger === trigger && session.reply === reply &&
-    trigger.service.device === device && reply.service.device === device;
-  const review = 'Check the connection and any previous rule in beacio.';
-  offer.disabled = !ready() || typeof sync?.requestBackgroundConnection !== 'function';
-  if (offer.disabled) {
-    output.textContent = review;
-    return;
-  }
-  output.textContent = 'Offer the test fixture rule? Replies can continue with Safari closed. Stop in beacio.';
-  signal.addEventListener('abort', () => {
-    offer.disabled = true;
-    offer.onclick = null;
-    output.textContent = review;
-  }, { once: true });
-  offer.onclick = async () => {
-    if (offer.disabled) return;
-    offer.disabled = true;
-    if (!ready()) {
-      output.textContent = review;
+  if (!sync) return; // No beacio here.
+  again.hidden = true;
+  try {
+    const made = await sync.requestBackgroundConnection({
+      deviceId: device.id,
+      rule: {
+        when: { characteristic: button, dataPrefix: Uint8Array.of(1) },
+        send: { characteristic: light, values: [Uint8Array.of(1), Uint8Array.of(0)] },
+        name: 'Lamp button',
+      },
+    });
+    const { rule } = made;
+    if (!rule) { // An older beacio made a plain connection.
+      await made.unregister();
+      answer.textContent = 'Update beacio, then connect again.';
       return;
     }
-    try {
-      session.registration = await sync.requestBackgroundConnection({
-        deviceId: device.id,
-        rule: {
-          when: { characteristic: trigger, dataPrefix: Uint8Array.of(1) },
-          send: { characteristic: reply, values: [Uint8Array.of(1), Uint8Array.of(0)] },
-          stop: { afterWrites: 2, afterDuration: 30000 },
-          name: 'Test fixture',
-        },
-      });
-      if (signal.aborted) return;
-      const rule = session.registration.rule;
-      if (!rule || !ready()) {
-        output.textContent = review;
-        return;
-      }
-      const show = () => {
-        output.textContent = 'Offer ' + rule.state + (rule.active ? ' · A rule is active' : ' · Inactive');
-      };
-      show();
-      rule.addEventListener('change', show, { signal });
-    } catch (error) {
-      if (signal.aborted) return;
-      const retry = error.name === 'SecurityError' && ready();
-      offer.disabled = !retry;
-      output.textContent = retry ? 'Check the target and tap Offer again.' : review;
-    }
-  };
+    const show = () => { answer.textContent = rule.state + (rule.active ? ' and running' : ''); };
+    rule.addEventListener('change', show);
+    document.addEventListener('visibilitychange', () => { // iOS can restart beacio meanwhile. Read the status again.
+      if (!document.hidden) sync.getRegistrations().catch(() => {});
+    });
+    show();
+  } catch (error) { // No rule yet. The connection and the page go on.
+    const oldTap = error.name === 'SecurityError'; // The last tap is more than 5 seconds old.
+    answer.textContent = oldTap ? 'Tap once more, then answer in beacio.' : error.message;
+    again.hidden = !oldTap && error.name !== 'InvalidStateError'; // The pass check may still run.
+    again.onclick = () => answerWithSafariClosed(device, button, light);
+  }
 }
 ```
 
-On `SecurityError`, recheck the device and both handles and wait for a fresh Offer tap. Never retry automatically. A rule needs the device to itself: an offer for a device where another website's rule or program is registered rejects with `InvalidStateError`. An approved rule can be inactive and a declined replacement can leave an older rule running. Test the actual effect. The two-write and 30-second limits apply per run. A later match can start another run under the same approval.
+`button` and `light` are characteristic objects, not UUID strings. Use the bytes your device documents. `again` is a hidden button and `answer` a text element.
 
-All tabs on an origin share one background connection. Store the ID, `createdAt`, target and approved purpose locally. A replacement can reuse the ID. Recheck `getRegistrations()` immediately before Stop. Match type, ID, timestamp and rule against the approved session. The list omits the device and program details. If another tab might have changed it or ownership is uncertain, use background settings in beacio. Otherwise call `session.registration.unregister()` and verify removal.
+- **Who answers.** While `rule.active` is true beacio answers, also with the page open, so the page must not write the reply then. While it is false only your page can answer.
+- **Tap.** Picking the device in beacio's chooser counts as a tap. Offer again only after a new one.
+- **Until the person answers,** stay open, connected and subscribed. `stopNotifications()`, `disconnect()`, a reload or closing the tab withdraws the question.
+- **On every later visit** make the same offer. It reads `granted`, or `denied` for 24 hours after Not Now, at once and without a tap.
+- **Stop is in beacio.** An approved rule runs on after `unregister()`, `disconnect()` and page closure. An empty `getRegistrations()` does not mean that no rule runs.
+- **Without approval** nothing runs, but `getRegistrations()` lists an entry. If a changed rule is declined, the earlier one goes on: `rule.active` stays true.
+- **One device.** A website has one background connection and one rule, for one device. Offering a rule for another device can end the first device's rule. Keep the `device.id` of an approved rule in `localStorage`. If the person connects another device, say so and offer only when they tap `again`.
+- **Runs.** A match writes the next value. One that comes during a write or less than 500 ms after the last one (`minimumInterval`) is skipped. Without `rule.stop` a run lasts up to 8 hours with no write limit. The next match starts a new run at the first value. With an on/off pair, a lamp that is still on then needs a second press, so set no short limits there.
 
-Ending the page session or unregistering can leave the rule approved. Use **Stop** in beacio to pause it independently. Removing the site also removes its other registrations. Confirm the scope first.
+A rule needs the device to itself. Where another website's rule is on the device, beacio after 2.2.5 asks the person whether to replace that rule, and the offer reads `prompt`; after Not Now, every rule offer from your site for that device reads `denied` for 24 hours while that rule stays. Where another website's program is registered for the device, the offer rejects with `InvalidStateError`. `InvalidStateError` can also mean that the website pass check is pending, that the page has not started notifications on the trigger or, up to beacio 2.2.5, that another website's rule is on the device. `NotSupportedError` carries the reason in `error.message`. See [all fields and limits](https://beacio.com/docs-md/api-reference.md#background-rules).
 
 ### Set-up writes
 
-Some devices need a command to enable button reports after each connection. Check that the installed
-release supports `rule.setup`. After subscribing to the trigger, ask permission and send the setup command
-from the page. Verify it worked before offering the rule. Show the person which writes the companion will
-repeat, then include those same writes in the rule on a fresh Offer tap.
-
-For example, if the **synthetic fixture** requires `A0 01` on its reply characteristic to enable reports,
-define the list inside `bindTestRule` and add `setup,` alongside `when` and `send` in the rule above.
+Some devices need a command to enable button reports after each connection. Send it from the page after
+`startNotifications()` and put the same write in `rule.setup`: beacio sends it only for an approved rule. For
+example, if the device needs `A0 01`, define this list at the top of the function and add `setup,` next to `when`
+and `send`.
 
 ```js
-const setup = [{ characteristic: reply, value: Uint8Array.of(0xa0, 0x01), response: 'required' }];
+const setup = [{ characteristic: light, value: Uint8Array.of(0xa0, 0x01), response: 'required' }];
 ```
 
-- Supply 1 to 8 writes in order, each with a characteristic and a fixed value of 1 to 512 bytes within the
-  device's write limit. Use `response: 'required'` for a write with response or `'never'` for one without.
-  Omit `response` to choose by the characteristic's properties.
-- beacio sends them after subscribing each time it starts listening, including after connecting, reconnecting,
-  a change of services or an app restart on a connection iOS kept. A device error can cause a retry of the
-  entire list, even on the same connection. Every write must be safe to repeat. Exclude commands that toggle
-  state, start recording, unlock a device or depend on a time, counter or challenge.
-- The person approves the setup writes with the rule. If you add or change `setup`, beacio asks again.
-  The previously approved rule can keep running until the person answers.
+- Supply 1 to 8 writes of 1 to 512 bytes each, within the device's write limit. `response` is `'required'` or
+  `'never'`. Without it the characteristic's properties decide.
+- beacio sends the whole list, in order, each time it starts listening, also after a reconnect or a device error.
+  Every write must be safe to repeat. Exclude commands that toggle state, start recording, unlock a device or
+  depend on a time, counter or challenge.
+- If you add or change `setup`, beacio asks again. The approved rule can keep running until the person answers.
 
 ## Optional enhancements
 
@@ -240,16 +222,16 @@ If older type comments suggest a separate detector package, install `@beacio/cor
 
 Start with [AGENTS.md](AGENTS.md) and the [offline skill](skills/web-bluetooth-device-app/SKILL.md) or send the [quickstart](https://beacio.com/docs-md/quickstart.md) to your own agent. No server is required in your app.
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
 
 ```bash
 # Optional local MCP client command
-npx --yes --package=@beacio/mcp@2.2.4 beacio-mcp
+npx -y beacio-mcp
 # Optional local project check
-npx --yes --package=@beacio/mcp@2.2.4 beacio check
+npx -y beacio check
 ```
 
-If `beacio --help` lists `--json`, start with [`beacio --json`](packages/mcp/README.md#local-cli). Read a matching example such as `beacio guide peripheral --json` and check for the requested role with `beacio check --intent peripheral --json`. An agent can review finished files with `beacio preview dist --json` without uploading anything.
+Start with [`beacio --json`](packages/mcp/README.md#local-cli). Read a matching example such as `beacio guide peripheral --json` and check for the requested role with `beacio check --intent peripheral --json`. An agent can review finished files with `beacio preview dist --json` without uploading anything.
 
 For clients using the skills CLI, review the [skill](skills/web-bluetooth-device-app/SKILL.md) before installation. This command opts out of that CLI's anonymous telemetry.
 

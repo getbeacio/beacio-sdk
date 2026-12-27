@@ -185,7 +185,8 @@ export interface BackgroundRegistration {
  * Background sync API for maintaining BLE connections and delivering iOS notifications
  * when Safari is not in the foreground.
  *
- * Access via `ble.backgroundSync`. Requires the companion app to be running in IPC relay mode.
+ * Access via `ble.backgroundSync`. Every registration needs the companion app to be running, except the offer of a
+ * rule, which the person can answer later in the app.
  * Falls back to a stub that throws `BLUETOOTH_UNAVAILABLE` when Bluetooth is unavailable
  * or `GATT_OPERATION_FAILED` when the extension runtime is missing.
  */

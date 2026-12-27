@@ -256,5 +256,5 @@ describe('service checks across a browser entry', () => {
       expect.objectContaining({ code: 'unguarded_write', line: 5 }),
     ]));
     expect(JSON.stringify(sdk)).not.toContain('plugOffBytes');
-  }, 30_000);
+  });
 });

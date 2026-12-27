@@ -87,14 +87,15 @@ export interface BannerOptions {
    */
   setupUrl?: string;
   /**
-   * REQ-SDK-07: BCP-47 UI language (e.g. 'de'). When set, its primary subtag
-   * selects the built-in pack; when omitted, the language is derived from
-   * navigator.language, else English. Always wins over navigator.language.
+   * REQ-SDK-07: BCP 47 UI language (e.g. 'de', 'zh-TW'). Always wins over
+   * navigator.language, which decides when it is omitted; English when the language has no
+   * registered pack (registerLanguagePack).
    */
   lang?: string;
   /**
    * REQ-SDK-07: partial copy overrides deep-merged over the selected language
-   * pack — override one field (e.g. `buttonText`) without restating the rest.
+   * pack — override one field (e.g. `buttonText`) without restating the rest. Copy in
+   * another language than the pack's sets `lang` and `dir` here too.
    */
   strings?: DeepPartial<LocaleStrings>;
   /**
@@ -169,9 +170,9 @@ export interface SetupStep {
  * are the contract: install → open app → enable extension → allow website access
  * (the every-website grant) → allow Bluetooth on first scan → return.
  *
- * REQ-SDK-07: this is the ENGLISH step list, now sourced from EN_STRINGS.steps so
- * the exported constant (mirrored by the react-sdk InstallationWizard) and the
- * localized pack never drift. Localized rendering reads the resolved pack's
+ * REQ-SDK-07: this is the ENGLISH step list, sourced from EN_STRINGS.steps so
+ * the exported constant and the localized pack never drift. Localized rendering
+ * (the sheet here, the react-sdk InstallationWizard) reads the resolved pack's
  * steps; the per-state filtering below is by INDEX into this canonical order, so
  * it is language-independent (German labels do not match the old English regex).
  */

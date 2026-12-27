@@ -34,21 +34,17 @@ function createUnsupportedBluetoothStub(): object {
 
   Object.defineProperty(stub, 'requestDevice', {
     value: async (..._args: Array<RequestDeviceOptions>) => {
-      // Lazy-load the local detect surface for the install banner. detect now
-      // lives INSIDE @beacio/core (src/detect/), so this is an intra-package
-      // dynamic import — code-split into its own chunk so the eager polyfill
-      // graph never carries the banner UI until the unsupported stub is used.
-      // REQ-SDK-07: this zero-config call passes NO lang, so the banner's i18n
-      // seam (src/detect/i18n.ts resolveStrings) derives the language from
-      // navigator.language — a German-locale iPhone gets the German banner with
-      // no config here. An explicit `lang` is only ever supplied by a caller that
-      // wires showInstallBanner/initBeacio directly (e.g. a demo page passes
-      // lang:'de'); core's stub stays config-free and localizable.
+      // The prompt and its words are chunks of their own, so the eager polyfill graph never
+      // carries the banner UI. This zero-config call passes no lang: the pack follows
+      // navigator.language, and a caller that wants another one wires showInstallBanner or
+      // initBeacio itself.
       try {
-        const detect = await import('./detect');
-        if (typeof detect.showInstallBanner === 'function') {
-          detect.showInstallBanner();
-        }
+        const [{ showInstallBanner }, { loadLanguagePack }] = await Promise.all([
+          import('./detect/banner'),
+          import('./detect/i18n'),
+        ]);
+        await loadLanguagePack();
+        showInstallBanner();
       } catch {
         // Defensive — the banner import must never break the rejection path.
       }

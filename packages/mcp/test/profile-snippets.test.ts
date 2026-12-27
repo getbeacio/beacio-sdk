@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { globSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Diagnostic } from 'typescript/sync';
 import { resourceTexts, schemaProfileDeclarations, sketchConfig, sketchEntry, sketchMethods } from './support/profile-resource-text';
@@ -261,7 +261,7 @@ describe('src/resources/index.ts profile docs match @beacio/core', () => {
 
   beforeAll(() => {
     diagnostics = compileProbes(CORE, all);
-  }, 30_000);
+  });
 
   // "<label>:<line> — <message>", with <line> counted inside the snippet.
   function errorsIn(probes: Array<Probe>): Array<string> {
@@ -301,7 +301,8 @@ describe('src/resources/index.ts profile docs match @beacio/core', () => {
     expect(BASE_PROFILE.length).toBeGreaterThan(0);
     expect(PATHS['@beacio/core']).toBeDefined();
     expect(PATHS['@beacio/core/profiles']).toBeDefined();
-    expect(Object.values(PATHS).flat().filter((p) => !existsSync(p))).toEqual([]);
+    // A path is a file, or the `*` pattern of the language packs.
+    expect(Object.values(PATHS).flat().filter((p) => globSync(p).length === 0)).toEqual([]);
   });
 
   it('every import snippet type-checks', () => {

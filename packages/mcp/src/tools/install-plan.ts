@@ -6,14 +6,14 @@ import { docsUrl, ToolInputError } from './_common.js';
 import { PEER_HINT, peerDetails, peerSchema } from './demo-peer.js';
 import { runExample } from './example.js';
 import { scanPage } from './scan-page.js';
-import { registrationPage } from './extra-pages.js';
+import { backgroundRulePage, registrationPage } from './extra-pages.js';
 import { CAPABILITY, guideUrl, IOS_EXTRAS_APIS, runIOSExtrasGuide, SITE_PASS } from './ios-extras-guide.js';
 
 export const FRAMEWORKS = ['html', 'react', 'vue', 'svelte', 'angular', 'next'] as const;
 type Framework = (typeof FRAMEWORKS)[number];
 export const PACKAGE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun', 'cdn'] as const;
 type PackageManager = (typeof PACKAGE_MANAGERS)[number];
-export const INTENTS = ['connect', 'background', 'alerts', 'nearby', 'beacons', 'peripheral', 'programs', 'lock-screen'] as const;
+export const INTENTS = ['connect', 'background', 'background-rule', 'alerts', 'nearby', 'beacons', 'peripheral', 'programs', 'lock-screen'] as const;
 export type Intent = (typeof INTENTS)[number];
 
 interface InstallPlanInput {
@@ -33,8 +33,10 @@ export function validateStack({ framework, package_manager }: InstallPlanInput) 
 }
 
 export const safariCapabilities = [
-  ['background', 'Keep a connection while hidden or offer a rule that responds to a GATT notification', 'backgroundSync', 'requestBackgroundConnection'],
+  ['background', 'Keep a connection while Safari is hidden or the phone is locked', 'backgroundSync', 'requestBackgroundConnection'],
+  ['background-rule', 'Answer a device with Safari closed, for example a lamp with a Bluetooth button', 'backgroundRule', 'requestBackgroundConnection({ deviceId, rule })'],
   ['peripheral', 'Let a peer connect to the phone', 'peripheral', 'addService + advertise'],
+  ['peripheral', 'Let other devices read one fixed byte from the phone', 'peripheralRead', 'addService + advertise'],
   ['alerts', 'Alert on a changing value', 'notifications', 'registerCharacteristicNotifications'],
   ['nearby', 'See BLE advertisements while the page is visible', 'scan', 'navigator.bluetooth.requestLEScan'],
   ['beacons', 'Alert on nearby advertisements in the background', 'beacons', 'registerBeaconScanning'],
@@ -60,7 +62,7 @@ export const installOutput = z.object({
     intent: z.enum(INTENTS), goal: z.string(), api: z.enum([...IOS_EXTRAS_APIS, 'scan']), method: z.string(),
     source_url: z.url(), fallback: z.string().optional(), teardown: z.string().optional(),
   })),
-  code_snippet: z.string(),
+  code_snippet: z.string().optional().describe('The code when no file is proposed. Otherwise it is in actions.files_to_edit.'),
   peer_test: peerSchema.optional(),
   actions: z.object({
     commands: z.array(z.string()),
@@ -75,6 +77,7 @@ function starter(intent: Intent) {
     case 'nearby': return scanPage();
     case 'beacons': return registrationPage('beacons');
     case 'background': return registrationPage('backgroundSync');
+    case 'background-rule': return backgroundRulePage();
     case 'alerts': return registrationPage('notifications');
     case 'lock-screen': return runExample({ profile: 'heart-rate' });
     case 'programs': return { code: runIOSExtrasGuide({ api: 'programs' }).example, html: null };
@@ -82,15 +85,19 @@ function starter(intent: Intent) {
   }
 }
 
+const REACT = new Set<Framework>(['react', 'next']);
+const REACT_RULE = 'With @beacio/react copy the lamp component from the package README, under useBackgroundSync(). Keep it mounted until the person has answered in beacio, because a disconnect withdraws the question. If beacio refuses the offer on a later visit, the component cannot tell whether an approved rule still answers. The complete page checks that.';
+
 const intentNotes: Record<Intent, string> = {
   connect: 'Start read-only. Use an existing protocol or a documented service UUID. Name and manufacturer filters grant no services. Open the chooser directly from a tap. For a known model use beacio_example, including switchbot-curtain and switchbot-curtain-3. Ask for the model before choosing a curtain protocol. To avoid copying long HTML use beacio app <profile> in an empty folder. See beacio://profiles or run beacio devices for protocol evidence. Use the local finder with a service name or UUID when the protocol is unknown.',
   peripheral: 'The phone advertises a custom service without a chooser. Test only the requested operations. Match the expected bytes on the phone for writes and on a second central for reads, notifications or indications. Verify Stop on both devices.',
   nearby: 'For foreground broadcasts, call requestLEScan from a tap. It needs no device chooser or website pass. Stop when hidden. watchAdvertisements is a separate method on an already granted BluetoothDevice.',
   beacons: 'For background alerts use registerBeaconScanning with a documented advertised service UUID. Test delivery and provide Stop. For foreground-only broadcasts use the nearby intent.',
-  background: 'This example uses live Heart Rate notifications. Adapt to the requested service. Expect gaps. Buffering is limited to one hour and 16 MB per site. Verify band history for overnight coverage. For an automatic noncritical response to a GATT notification, read the optional rule in the backgroundSync guide before offering it.',
+  background: 'This example uses live Heart Rate notifications. Adapt to the requested service. Expect gaps. Buffering is limited to one hour and 16 MB per site. Verify band history for overnight coverage. To answer a device’s button with Safari closed, use the background-rule intent.',
+  'background-rule': 'One Connect tap chooses the device, subscribes and offers the rule. beacio asks the person. Until a rule runs, the page answers while it is open. Replace the three UUIDs and the bytes with the device’s documented protocol. Every field, limit and Stop step is in beacio_ios_extras_guide with backgroundRule.',
   alerts: 'The example uses a notifying, one-byte Battery Level. Adapt the decoder to the actual payload. Heart Rate Measurement starts with flags.',
   programs: 'Adapt this function to the granted characteristic and a documented, noncritical frame. Require separate consent. The extension runs for up to five minutes, often less. Keep manual controls.',
-  'lock-screen': 'The automatic hold needs the companion and enabled Live Activities. No JS call or website pass. The latest value cannot replace a history.',
+  'lock-screen': 'The automatic hold works on iOS 26 and later with Live Activities on for beacio, if the page connected within 10 minutes of leaving the beacio app. No JS call or website pass. The latest value cannot replace a history.',
 };
 
 export function runInstallPlan(input: InstallPlanInput = {}): z.infer<typeof installOutput> {
@@ -105,13 +112,14 @@ export function runInstallPlan(input: InstallPlanInput = {}): z.infer<typeof ins
     ...(intent === 'connect' ? [policy.protocol] : []),
     ...(peer.peer_test ? [PEER_HINT] : []),
     ...(app.html ? [frameworkNotes[framework]] : []),
-    'For background work or peripheral mode, use beacio_ios_extras_guide with the matching api below. The companion app supports background connections, alerts, beacons and peripheral mode. declareProgram runs in the extension.',
+    ...(intent === 'background-rule' && REACT.has(framework) ? [REACT_RULE] : []),
+    'For background work or peripheral mode, use beacio_ios_extras_guide with the matching api below. The companion app supports background connections, alerts and beacons. declareProgram and peripheral mode do not need it running.',
     SITE_PASS,
     CAPABILITY,
     'Test locally. Use an authorized HTTPS preview in Safari and show https://beacio.com/setup if needed. Open Settings → Apps → Safari → Extensions → beacio. Turn on Allow Extension, then under Permissions choose Other Websites → Allow.',
     policy.phone,
     policy.consent,
-    'Keep data local. CLI and MCP generate code. Your page obtains consent and runs the commands.',
+    'Keep data local. CLI and MCP generate code. Your page asks before its own writes and runs the commands. beacio asks before a rule.',
   ];
   if (input.package_manager === 'cdn') {
     const assetHost = 'cdn.beacio.com';
@@ -142,7 +150,7 @@ export function runInstallPlan(input: InstallPlanInput = {}): z.infer<typeof ins
         ...(details ? { fallback: details.fallback, teardown: details.teardown } : {}),
       };
     }).sort((a, b) => Number(b.intent === intent) - Number(a.intent === intent)),
-    code_snippet: files.length ? app.code : app.html ?? app.code,
+    ...(files.length ? {} : { code_snippet: app.html ?? app.code }),
     actions: { commands: [], files_to_edit: files },
     source_url: docsUrl('/quickstart.md'),
   };
@@ -151,6 +159,6 @@ export function runInstallPlan(input: InstallPlanInput = {}): z.infer<typeof ins
 export const installPlanTool = {
   name: 'beacio_install_plan',
   title: 'Start a Bluetooth web app for Safari',
-  description: 'Start here for iPhone or iPad BLE. With no arguments get a custom-service page and goal-to-feature guide. Choose an intent for locked-screen connections, foreground broadcasts, background alerts, bounded programs or advertising a GATT service from the phone. No SDK required.',
+  description: 'Start here for a Bluetooth (BLE) web app in Safari on iPhone or iPad. With no arguments get a page that finds a device and lists a service’s characteristics, plus a guide from goal to feature. Choose an intent for locked-screen connections, a device’s button that works with Safari closed, foreground broadcasts, background alerts, timed writes or advertising a GATT service from the phone. No SDK required.',
   run: runInstallPlan,
 };

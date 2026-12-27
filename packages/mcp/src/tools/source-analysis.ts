@@ -1,8 +1,8 @@
 import { parse } from '@babel/parser';
 import {
-  isAwaitExpression, isBinding, isBlockStatement, isCallExpression,
+  isAssignmentExpression, isAwaitExpression, isBinding, isBlockStatement, isCallExpression,
   isExpressionStatement, isFunction, isIdentifier, isIfStatement,
-  isMemberExpression, isOptionalCallExpression, isOptionalMemberExpression,
+  isMemberExpression, isNullLiteral, isOptionalCallExpression, isOptionalMemberExpression,
   isObjectExpression, isObjectProperty, isProgram, isStringLiteral, isUnaryExpression, isVariableDeclaration,
   traverse,
 } from '@babel/types';
@@ -14,7 +14,7 @@ import { errorUrl, remediation } from '../errors.js';
 import type { FindingCode } from '../errors.js';
 import { bindings, isBluetooth } from './source-bindings.js';
 import { checkCurtain, inspectProtocol } from './curtain-check.js';
-import { inspectGattAccess } from './gatt-access.js';
+import { constants, inspectGattAccess } from './gatt-access.js';
 import { checkGrants, memberName, span, usedServices } from './grants.js';
 
 export const MAX_SOURCE_SIZE = 256 * 1024;
@@ -32,7 +32,7 @@ export const editSchema = z.object({
   note: z.string(),
 });
 type Edit = z.infer<typeof editSchema>;
-export const operation = z.enum(['central', 'sdk', 'scan', 'connection', 'notifications', 'beacons', 'programs', 'peripheral', 'curtain']);
+export const operation = z.enum(['central', 'sdk', 'scan', 'connection', 'notifications', 'beacons', 'programs', 'rules', 'peripheral', 'curtain']);
 export type Operation = z.infer<typeof operation>;
 
 export function finding(code: FindingCode, line?: number, missing?: Array<string>): Finding {
@@ -158,7 +158,8 @@ function inspect(part: SourcePart, result: Analysis, path: string, page: Array<P
     nodes.push(node);
     const parent = parents.at(-1)?.node;
     if (parent) {parentOf.set(node, parent);}
-    if (isIdentifier(node) && parent && isBinding(node, parent, parents.at(-2)?.node)) {
+    const outer = parents.at(-2)?.node;
+    if (isIdentifier(node) && parent && isBinding(node, parent, outer) && !(isVariableDeclaration(outer) && outer.declare)) {
       shadowed.add(node.name);
     }
     if (isIfStatement(node) || isCallExpression(node) || isOptionalCallExpression(node)) {
@@ -176,6 +177,7 @@ function inspect(part: SourcePart, result: Analysis, path: string, page: Array<P
   const at = (node: Node) => line - 1 + (node.loc?.start.line ?? 1);
   const calls = nodes.filter((n): n is CallExpression | OptionalCallExpression => isCallExpression(n) || isOptionalCallExpression(n));
   const script = { ...bound, nodes, calls, parents: parentOf, scopes, at };
+  const follow = constants(script);
   const protocol = inspectProtocol(script, path);
   const { sdk, blocked, excluded } = inspectGattAccess(script, issue => {
     recordFinding(result, finding(issue.code, issue.line, issue.ids));
@@ -190,11 +192,22 @@ function inspect(part: SourcePart, result: Analysis, path: string, page: Array<P
     if (find.length > 4096 || result.edits.length >= 16) {return;}
     result.edits.push({ op: 'replace', start: offset + start, end: offset + end, find, insert, note });
   }
+  // Any value counts except an explicit "none".
+  const option = (node: Node, name: string) => isObjectProperty(node) && !node.computed
+    && (isIdentifier(node.key, { name }) || isStringLiteral(node.key, { value: name }))
+    && !isNullLiteral(node.value) && !isIdentifier(node.value, { name: 'undefined' });
   function recordRole(role: Operation, arg: Node | undefined) {
     result.operations.push(role);
-    if (role === 'connection' && isObjectExpression(arg) && arg.properties.some(p => isObjectProperty(p) && !p.computed
-      && (isIdentifier(p.key, { name: 'program' }) || isStringLiteral(p.key, { value: 'program' }))
-      && (isIdentifier(p.value) || isObjectExpression(p.value)))) {result.operations.push('programs');}
+    if (role !== 'connection') {return;}
+    const options = follow(arg); // Often a const.
+    const own = isObjectExpression(options) ? options.properties : [];
+    if (own.some(p => option(p, 'program'))) {result.operations.push('programs');}
+    // A parameter, a call, a spread or a later `options.rule =` can bring the rule. One anywhere in this script then counts.
+    const open = !isObjectExpression(options) || !own.every(p => isObjectProperty(p));
+    const brings = (n: Node) => (open && isObjectExpression(n) && n.properties.some(p => option(p, 'rule')))
+      || (isIdentifier(arg) && isAssignmentExpression(n) && isMemberExpression(n.left)
+        && isIdentifier(n.left.object, { name: arg.name }) && memberName(n.left) === 'rule');
+    if (own.some(p => option(p, 'rule')) || nodes.some(brings)) {result.operations.push('rules');}
   }
   for (const n of calls) {
     const handler = kind(n.callee);
@@ -232,7 +245,7 @@ function inspect(part: SourcePart, result: Analysis, path: string, page: Array<P
   }
   if (!choices.length) {
     if (reconnect !== undefined || uses.length) {
-      const services = usedServices(uses);
+      const services = usedServices(uses, follow);
       // A linked module can receive a server from another scope. Never infer
       // which chooser it belongs to or patch across the boundary.
       const code = reconnect === undefined ? 'ambiguous' : 'existing_grant';
@@ -270,7 +283,7 @@ function inspect(part: SourcePart, result: Analysis, path: string, page: Array<P
       }
     }
   }
-  const { issue, missing, change } = checkGrants(text, nodes, choices, uses);
+  const { issue, missing, change } = checkGrants(text, nodes, choices, uses, follow);
   if (issue && (!blocked || issue !== 'blocked_service')) {recordFinding(result, finding(issue, at(choices[0]), missing));}
   // Only rewrite the standard chooser when the receiver is explicit. Aliases still receive findings.
   const target = choices[0].callee;

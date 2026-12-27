@@ -2,7 +2,7 @@
   "heart-rate": {
     "preconditions": [
       "Use a band exposing standard Heart Rate Measurement notifications. Proprietary history may need a model-specific route.",
-      "After reconnect, rediscover services and resubscribe. For a timeline use performance.now() minus event.timeStamp to account for delayed batches. Show gaps even when the loss count is unknown.",
+      "After reconnect, rediscover services and resubscribe. For a timeline use performance.now() minus event.timeStamp to account for delayed batches. Show gaps even when the loss count is unknown. Not every loss is reported, and a value can arrive twice. If order or completeness matters, have the device number its messages.",
       "For a locked phone see beacio_ios_extras_guide with backgroundSync. Buffering is limited to one hour and 16 MB per site. Verify device history for overnight coverage."
     ],
     "spec_citations": [
@@ -53,6 +53,15 @@
     "spec_citations": [
       "beacio iOS extras §peripheral — see /docs-md/premium.md.",
       "No W3C counterpart — Web Bluetooth spec does not define GATT-server mode."
+    ]
+  },
+  "background-rule": {
+    "preconditions": [
+      "Replace the demo UUIDs and bytes with your device’s documented ones. Rules need iOS 26 or later on iPhone and iPad (not macOS). One tap connects and offers the rule. The person approves it in beacio, and stops it there. Use a rule only for an effect that is harmless when it comes late, twice or not at all. beacio check reports the page’s own reply as unguarded_write. For a harmless reply keep it as it is, with no extra question."
+    ],
+    "spec_citations": [
+      "beacio iOS extras §backgroundRule — see /docs-md/premium.md.",
+      "No W3C counterpart — a web page cannot answer a device while the browser is closed."
     ]
   },
   "custom": {

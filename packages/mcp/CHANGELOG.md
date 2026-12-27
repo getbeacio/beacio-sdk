@@ -2,9 +2,49 @@
 
 All notable changes to `@beacio/mcp` will be documented in this file.
 
+## 2.2.6
+
+- `beacio check` follows imports without a file extension, such as `./App`, if the page reaches a TypeScript, JSX, Vue
+  or Svelte file. It also reads the imports inside Vue and Svelte files. Bluetooth code that it only listed as not
+  linked can now show a missing service as an error.
+- `beacio init` and `beacio migrate` read a `package.json` that starts with a byte order mark. If its JSON is broken,
+  they name the file, also with `--json`.
+- `beacio-mcp` points to `--help` on stderr when it gets an option it does not know, and starts as before. Followed by a
+  project command it names `npx -y beacio <command>`.
+- Peripheral mode does not need the beacio app running. The guides and the example pages no longer ask for it, and
+  `requires_companion` is `false` for `peripheral` and `peripheralRead`. New advice: keep Safari in front and the phone
+  unlocked meanwhile.
+- `beacio_dev_list_structure` answers a folder outside the project with `invalid_arguments`.
+- `beacio_troubleshoot` explains the message “Rate limit exceeded” of older beacio versions. Current ones let fast calls
+  wait, so a page needs no delay for beacio.
+- Released in lockstep with the beacio app 2.2.6. The `@beacio/core` range moves to `^2.2.6`.
+
 ## 2.2.5
 
-- No changes to the SDK. Released with the beacio app 2.2.5.
+- Both binaries need Node.js 22.18.0 or later. On Node 24 use 24.11.0 or later. 2.2.4 accepted 20.19.0.
+  On an older Node.js npm keeps 2.2.4 for a range such as `^2.2.4`. Yarn 1 stops with an engine error. Ask for exactly
+  2.2.4 there or update Node.js.
+- `npx -y beacio-mcp` starts the MCP server and `npx -y beacio` the command line. Two small packages with these names
+  start the commands of this one. `npx -y @beacio/mcp` cannot work: npm does not know which of the two to run.
+- `beacio-mcp` followed by a command word, such as `check`, prints a hint and exits with 2. 2.2.4 ignored the word and
+  started the server.
+- The server sends the client an introduction. An agent now knows that the tools are for Bluetooth web apps in Safari
+  on iPhone and iPad before it loads one. The tool descriptions say so too.
+- `beacio_ios_extras_guide` and `beacio guide` add two topics, each with a complete page. `backgroundRule` answers a
+  device with Safari closed: one tap connects and offers the rule, and beacio asks the person. `peripheralRead` lets
+  the phone serve one read-only byte. `beacio app background-rule` creates the rule page as a file.
+- Migration for tool clients. The rule details moved from the `backgroundSync` guide to `backgroundRule` and have new
+  field names. `beacio_install_plan` returns the page's code once, in `actions.files_to_edit`, and `code_snippet` only
+  where no file is proposed. The intent `background-rule` is new. The capability lists of `beacio_install_plan`,
+  `beacio --json` and `beacio guide --json` hold two entries for `peripheral`. Tell them apart by `api`.
+- The background guide and the bundled skill name what a background connection and a companion program need: iOS 26 or
+  later, Live Activities on for beacio, and a request made within 10 minutes of leaving the beacio app.
+- `beacio check` and `beacio_verify_integration` read services named by a constant, a background manager returned by a
+  local helper function and `declareProgram` from `useBackgroundSync()`. An upper case service UUID in a constant is an
+  error now: beacio accepts it, other browsers refuse it. Write it in lower case.
+- The generated central pages announce a reported gap to screen readers and say when its size is unknown.
+- The package now contains this changelog. Released in lockstep with the beacio app 2.2.5. The `@beacio/core` range
+  moves to `^2.2.5`.
 
 ## 2.2.4
 
@@ -145,10 +185,9 @@ were written after them: where the two differ, the entries above describe the re
 
 - Version aligned with App Store / Safari extension **2.1.0** — every `@beacio/*` package now versions in lockstep with the app release.
 - `@beacio/core` dependency range moves to `^2.1.0`.
-- Registry descriptors (`packages/mcp/server.json` and both `docs/distribution/*/mcp-registry/server-manifest.json`) now agree on 2.1.0. `packages/mcp/server.json` had been stranded at 2.0.0 because `verify-version-sync.sh` did not cover it; it does now, both the server `version` and `packages[0].version`.
 - No MCP tool or resource surface change relative to 2.0.0.
 
 ## 2.0.0 — 2026-06-16
 
 - BREAKING (MCP resource URIs): every exposed resource now resolves under the `beacio://` scheme (`beacio://docs/quickstart`, `beacio://docs/api`, `beacio://profiles`, `beacio://uuids`, `beacio://errors`, `beacio://schema`, `beacio://changelog`). Update any cached resource URIs to the new scheme.
-- The server identity (`com.beacio/mcp`) and the npm package name (`@beacio/mcp`) are unchanged — only the resource scheme moved. The rename has no shim: there are no consumers reading these URIs, so no dual-export or migration handler is provided.
+- The server identity (`com.beacio/mcp`) and the npm package name (`@beacio/mcp`) are unchanged. Only the resource scheme moved. The old URIs have no alias.

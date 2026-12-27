@@ -1,4 +1,5 @@
-import { defineConfig } from 'tsdown';
+import { defineConfig, type UserConfig } from 'tsdown';
+import { onlyPack, packTags, withoutComponents } from './scripts/language-packs.mjs';
 
 // REQ-SDK-02 (Part A): the consolidated CLASSIC auto-installing browser bundle.
 //
@@ -17,13 +18,19 @@ import { defineConfig } from 'tsdown';
 // modules reach only core's minimal platform/events/urls modules (never the full
 // BLE wrapper graph), so the classic drop-in stays lean without the former
 // `_auto-core.ts` alias trick (deleted in B10-d).
-export default defineConfig({
-  entry: { 'browser-auto': 'src/browser-auto.ts' },
+//
+// browser-auto.global.js holds English and German and follows the browser's language. Beside it,
+// each language pack gets a file of the same shape that holds English and that language and speaks
+// it: a site picks the file of its page's language, so no pack is requested at run time.
+// None of them holds the words of the React components.
+const classicBundle = (name: string, ...delivery: Array<ReturnType<typeof onlyPack>>): UserConfig => ({
+  entry: { [name]: 'src/browser-auto.ts' },
   format: ['iife'],
   target: 'es2020',
   platform: 'browser',
   globalName: 'beacioDetect',
   tsconfig: 'tsconfig.build.json',
+  plugins: [withoutComponents(), ...delivery],
   outputOptions: { entryFileNames: '[name].global.js', intro: '"use strict";', sourcemapExcludeSources: true },
   clean: false,
   minify: true,
@@ -32,3 +39,9 @@ export default defineConfig({
   dts: false,
   splitting: false,
 });
+
+export default defineConfig([
+  classicBundle('browser-auto'),
+  // No source map: it would be the map of browser-auto.global.js again, once per language.
+  ...packTags.map((tag) => ({ ...classicBundle(`browser-auto.${tag}`, onlyPack(tag)), sourcemap: false })),
+]);

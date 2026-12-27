@@ -23,8 +23,8 @@ page knows about the board's wire format is in that one file.
 - **The rule starts** when the person approves it, once, in beacio.
 - **Each connection** begins with the set-up writes: beacio sends them again each time it starts listening.
 - **Only the page's own script pauses** while Safari is in the background, as every web page's does on iOS. beacio
-  keeps the values it receives, the board's audio included, up to a limit per tab, and the page gets them in order,
-  one event each, when it runs again. The page adds that audio to the recording.
+  keeps the values it receives, the board's audio included, up to a limit per tab, and the page gets them when it
+  runs again. The page adds that audio to the recording.
 - **Missed taps** reach the page when it is shown again, each with the time beacio received it. The page skips
   them: beacio has answered them, or, without an active rule, they are too old to act on.
 - **Without the rule**, the page answers taps only while it is open.
@@ -79,8 +79,11 @@ with the LED red and green, and `chosen` is the audio coding. The offer needs a 
 - One background connection per site: this page and the [LED example](../led-continuity), which share the Pages
   address, cannot both hold one for the same person at once.
 - A rule needs the board to itself: this page and another website's page cannot both hold one for the same board.
-  While another website's is registered, the offer rejects with `InvalidStateError`, and the page's rule line shows
-  beacio's answer.
+  While another website's rule is on the board, beacio asks you whether this page's rule should replace it. After
+  Not Now, this page's offers for the board read `denied` for 24 hours, or until you remove the other rule in
+  beacio's Settings. When beacio cannot ask (another website's program is registered for the board, or this
+  page's rule was added before and another website's rule holds the board), the offer rejects with
+  `InvalidStateError`, and the page's rule line shows beacio's answer.
 - At 16 kHz, 6 % of samples are cut on the link and filled in.
 - The board's audio messages carry no sequence number: audio lost on the way is put back as silence, from the
   arrival times.

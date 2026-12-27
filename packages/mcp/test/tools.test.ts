@@ -75,7 +75,10 @@ describe('beacio_install_plan', () => {
         const plan = runInstallPlan({ framework, package_manager });
         expect(plan.actions.commands).toEqual([]);
         if (framework !== 'html') {expect(plan.actions.files_to_edit).toEqual([]);}
-        expect(plan.code_snippet).toContain('requestDevice');
+        // The code comes once: in the proposed file, or as a snippet where no file is proposed.
+        const file = plan.actions.files_to_edit[0]?.insert;
+        expect([file, plan.code_snippet].filter(Boolean)).toHaveLength(1);
+        expect(file ?? plan.code_snippet).toContain('requestDevice');
       }
     }
   });
@@ -125,7 +128,7 @@ describe('beacio_example', () => {
         .spec_citations.filter((c) => c.startsWith('beacio iOS extras §'))
         .map((c) => [profile, c] as const),
     );
-    expect(citing.map(([profile]) => profile)).toEqual(['beacon', 'peripheral-chat']);
+    expect(citing.map(([profile]) => profile)).toEqual(['beacon', 'peripheral-chat', 'background-rule']);
     for (const [, citation] of citing) {expect(citation.endsWith(`see /docs-md${IOS_EXTRAS_DOC_PATH}.`)).toBe(true);}
   });
 

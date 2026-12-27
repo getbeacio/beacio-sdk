@@ -3,7 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { BeacioProvider } from '../../src/core/BeacioProvider';
 import { useBackgroundSync } from '../../src/hooks/useBackgroundSync';
 import { BeacioError } from '@beacio/core';
-import type { BackgroundRegistration, NotificationPermissionState } from '@beacio/core';
+import type { BackgroundProgram, BackgroundProgramReply, BackgroundRegistration, NotificationPermissionState } from '@beacio/core';
 import { renderHookSettled } from '../helpers/settle';
 
 function makeRegistration(overrides: Partial<BackgroundRegistration> = {}): BackgroundRegistration {
@@ -21,6 +21,10 @@ function makeMockBackgroundSync() {
   return {
     requestPermission: vi.fn<(...args: []) => Promise<NotificationPermissionState>>().mockResolvedValue('granted'),
     requestBackgroundConnection: vi.fn<(...args: [object]) => Promise<BackgroundRegistration>>().mockResolvedValue(makeRegistration()),
+    declareProgram: vi.fn<(...args: [BackgroundProgram]) => Promise<BackgroundProgramReply>>().mockResolvedValue({
+      window: 'armed',
+      away: 'unavailable',
+    }),
     registerCharacteristicNotifications: vi.fn<(...args: [object]) => Promise<BackgroundRegistration>>().mockResolvedValue(
       makeRegistration({ id: 'reg-notif', type: 'characteristic-notification' }),
     ),
@@ -125,6 +129,71 @@ describe('useBackgroundSync Hook', () => {
     expect(registration).toEqual(expect.objectContaining({ id: 'reg-1' }));
     expect(result.current.registrations).toHaveLength(1);
     expect(result.current.registrations[0]?.id).toBe('reg-1');
+  });
+
+  it('replaces an existing connection registration instead of appending duplicates', async () => {
+    const first = makeRegistration({ id: 'conn-1', type: 'connection', createdAt: 100 });
+    const sameIdUpdated = makeRegistration({ id: 'conn-1', type: 'connection', createdAt: 200 });
+    const replacedId = makeRegistration({ id: 'conn-2', type: 'connection', createdAt: 300 });
+    mockBackgroundSync.requestBackgroundConnection
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(sameIdUpdated)
+      .mockResolvedValueOnce(replacedId);
+
+    const { result } = renderHook(() => useBackgroundSync(), { wrapper });
+
+    await act(async () => {
+      await result.current.registerCharacteristicNotifications({
+        deviceId: 'dev-1',
+        serviceUUID: '180f',
+        characteristicUUID: '2a19',
+        template: { title: 'Low', body: 'Battery' },
+        condition: { decode: 'uint8', operator: 'lt', threshold: 20 },
+      });
+      await result.current.requestBackgroundConnection({ deviceId: 'dev-1' });
+      await result.current.requestBackgroundConnection({ deviceId: 'dev-1' });
+    });
+
+    expect(result.current.registrations).toHaveLength(2);
+    expect(result.current.registrations.filter(r => r.type === 'connection')).toHaveLength(1);
+    expect(result.current.registrations.find(r => r.type === 'connection')?.createdAt).toBe(200);
+
+    await act(async () => {
+      await result.current.requestBackgroundConnection({ deviceId: 'dev-2' });
+    });
+
+    expect(result.current.registrations).toHaveLength(2);
+    expect(result.current.registrations.map(r => r.id)).toEqual(['reg-notif', 'conn-2']);
+  });
+
+  it('declares background programs through the safari-extension runtime and surfaces errors', async () => {
+    const program: BackgroundProgram = {
+      deviceId: 'dev-1',
+      characteristicId: 'char-1',
+      activeWhen: 'pageHidden',
+      cycle: { frames: [[1]], timer: { cadence: 'windowOnly', windowMs: 2000 } },
+      stop: { afterWrites: 3, afterDurationMs: 10_000, onReturn: 'end' },
+    };
+    const { result } = renderHook(() => useBackgroundSync(), { wrapper });
+
+    let reply: BackgroundProgramReply | null = null;
+    await act(async () => {
+      reply = await result.current.declareProgram(program);
+    });
+
+    expect(mockBackgroundSync.declareProgram).toHaveBeenCalledWith(program);
+    expect(reply).toEqual({ window: 'armed', away: 'unavailable' });
+    expect(result.current.registrations).toEqual([]);
+    expect(result.current.error).toBeNull();
+    expect(result.current.isLoading).toBe(false);
+
+    mockBackgroundSync.declareProgram.mockRejectedValueOnce(new Error('Program refused'));
+    await act(async () => {
+      reply = await result.current.declareProgram(program);
+    });
+    expect(reply).toBeNull();
+    expect(result.current.error).toBeInstanceOf(BeacioError);
+    expect(result.current.error?.message).toBe('Program refused');
   });
 
   it('registers characteristic notifications', async () => {

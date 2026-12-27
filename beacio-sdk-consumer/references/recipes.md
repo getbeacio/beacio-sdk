@@ -15,7 +15,7 @@ A broadcaster can be useful without GATT. For a live view, check `typeof navigat
 
 ## Optional protocol evidence
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
 
 For a documented interface, see the [device catalog](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/devices) or `beacio://profiles` on a configured local server. If available, run `beacio devices`. Append one public profile ID for packet examples, minimum confirmations and source licences. Use the phone for matching. No private device inputs are needed.
 
@@ -23,7 +23,7 @@ For a matching SwitchBot Curtain or Curtain 3, start in the [simulator](https://
 
 ## Examples of what to verify
 
-- **Overnight tracker** — for a band broadcasting the standard Heart Rate Service, subscribe to `heart_rate_measurement`. Hex `00 48` means 72 bpm, `01 2c 01` means 300 and `01 2c` is truncated. See the [complete receiver](quickstart.md). Offer a [background connection](api-reference.md) when locked. Handle gaps and distinguish measured heart rate from recorded sleep history, which needs separate evidence and authorization. Avoid inferring sleep stages from heart rate alone.
+- **Overnight tracker** — for a band broadcasting the standard Heart Rate Service, subscribe to `heart_rate_measurement`. Hex `00 48` means 72 bpm, `01 2c 01` means 300 and `01 2c` is truncated. See the [complete receiver](quickstart.md). Offer a [background connection](api-reference.md) when locked. While the page is paused, beacio keeps at most the last hour and 16 MB per site. For a whole night read the band's own stored history. Mark gaps, expect that a value can arrive twice and distinguish measured heart rate from recorded sleep history, which needs separate evidence and authorization. Avoid inferring sleep stages from heart rate alone.
 - **Lights or curtains** — confirm model, firmware, authorization and calibration. Subscribe before sending. Confirm the user's allowed actions per device and session. Verify actual state after a change. On busy, low power or disconnect, show the error and check state before the next deliberate action. Never replay a movement automatically.
 - **Custom dashboard or wallet** — use the documented transport and local parsing for e-scooter or racing ECU telemetry, or a vendor-authorized transaction flow for a wallet. Keep signing keys on the signer. Confirm every critical action individually.
 - **Phone as a service** — use [peripheral mode](api-reference.md) with a custom protocol the user controls. Test from another BLE central.

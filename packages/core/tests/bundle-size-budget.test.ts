@@ -85,8 +85,12 @@ const MAX_AUTO_GZIP = 3072; // 3 KiB; unchanged by the reload presenter.
 // the `refused` state with its error, its exhaustive switch arms, and the DOMException NotAllowedError/SecurityError
 // test. Together they crossed 20160 by 17 B. No entry, closure, dependency or build-setting change; main's build equals
 // its vendored demo copy byte for byte. Same tooling, gzip level 9, Node 24.11.1 and 26.12.1 both 20177 B.
-const BROWSER_AUTO_BASELINE_GZIP = 20_177;
-const MAX_BROWSER_AUTO_GZIP = 20_288; // browserAutoCeiling(20177): 111 B headroom.
+// 2026-12-24 re-audit: the surfaces' layout in other languages (the bar's button below its text on a narrow screen, the
+// sheet's address on a line of its own, balanced titles, Korean and Japanese line breaks). Same-toolchain builds of this
+// change's base and of the change: 20217 -> 20352 B (+135; raw 61532 -> 61947), all of it text of <style> and style=""
+// strings. No entry, closure, dependency or build-setting change. gzip level 9, Node 26.12.1.
+const BROWSER_AUTO_BASELINE_GZIP = 20_352;
+const MAX_BROWSER_AUTO_GZIP = 20_480; // browserAutoCeiling(20352): 128 B headroom.
 
 /** Headroom policy: baseline + 0.5 %, rounded up to the next 64 B. */
 function browserAutoCeiling(baseline: number): number {

@@ -47,12 +47,12 @@ export function styleRules(sheets: Array<CSSStyleSheet>, scheme: Scheme): Array<
   return out;
 }
 
-/** The winning declared value of `props` (aliases, e.g. background + background-color) on `el`. */
-export function cascaded(el: Element, props: Array<string>, scheme: Scheme): string | undefined {
+/** The winning declared value of `props` (aliases, e.g. background + background-color) on `el`, of the banner's rules or of `rules`. */
+export function cascaded(el: Element, props: Array<string>, scheme: Scheme, rules = sheetRules(scheme)): string | undefined {
   const inline = props.map((p) => (el as HTMLElement).style?.getPropertyValue(p)).find(Boolean);
   if (inline) {return inline;}
   let best: { rank: number; order: number; value: string } | undefined;
-  for (const d of sheetRules(scheme)) {
+  for (const d of rules) {
     const value = props.map((p) => d.style.getPropertyValue(p)).find(Boolean);
     if (!value || !el.matches(d.selector)) {continue;}
     const rank = specificity(d.selector);

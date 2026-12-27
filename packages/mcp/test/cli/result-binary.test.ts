@@ -66,7 +66,7 @@ it.runIf(existsSync(entry))('follows project, device, creation and check actions
     expect(unresolved).not.toHaveProperty('next.argv');
     expect(run(root, ['app', '--json'], 1)).toMatchObject({ error: { code: 'existing_project' } });
   } finally { rmSync(root, { recursive: true, force: true }); }
-}, 60_000);
+});
 
 it.runIf(existsSync(entry))('uses findings and revision-bound approval to migrate, then verifies separately', () => {
   const root = syntheticBrownfieldFork('beacio-cli-repair-');
@@ -95,4 +95,4 @@ it.runIf(existsSync(entry))('uses findings and revision-bound approval to migrat
     expect(nextArgs(applied)).toEqual(['check', '--brownfield', ...role, '--json']);
     expect(run(root, nextArgs(applied))).toMatchObject({ command: 'check', intent: 'connect', findings: [], hardwareVerified: false });
   } finally { rmSync(root, { recursive: true, force: true }); }
-}, 60_000);
+});

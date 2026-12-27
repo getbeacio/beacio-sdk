@@ -1,7 +1,7 @@
 {
   "name": "@beacio/react",
-  "version": "2.2.5",
-  "description": "React hooks for Bluetooth Low Energy \u2014 useDevice, useScan, useProfile. Real-time BLE data in React",
+  "version": "2.2.6",
+  "description": "React hooks for Web Bluetooth: connect a BLE device, stream its values and, on iPhone and iPad, keep the connection in the background.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -31,7 +31,7 @@
     "prepublishOnly": "npm run build && npm run typecheck && node ../../scripts/ci/local/npm-prepublish-check.mjs --self"
   },
   "peerDependencies": {
-    "@beacio/core": "^2.2.5",
+    "@beacio/core": "^2.2.6",
     "react": ">=16.8.0",
     "react-dom": ">=16.8.0"
   },
@@ -39,13 +39,13 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/web-bluetooth": "^0.0.22",
     "react": "^19.3.0",
     "react-dom": "^19.3.1",
     "typescript": "7.1.2",
-    "tsdown": "0.23.8",
+    "tsdown": "0.23.10",
     "vitest": "5.1.2"
   },
   "keywords": [
@@ -63,9 +63,7 @@
     "ai",
     "agent",
     "mcp",
-    "polyfill",
     "cross-browser",
-    "web-bluetooth-polyfill",
     "safari-bluetooth",
     "navigator-bluetooth",
     "react-bluetooth"

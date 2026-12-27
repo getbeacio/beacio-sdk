@@ -1,7 +1,7 @@
 {
   "name": "@beacio/core",
-  "version": "2.2.5",
-  "description": "Optional Web Bluetooth SDK for BLE devices. Use the beacio Safari extension on iPhone and iPad or native Web Bluetooth in compatible browsers.",
+  "version": "2.2.6",
+  "description": "Web Bluetooth SDK for BLE web apps in Safari on iPhone and iPad with the beacio extension, and in browsers with native Web Bluetooth. Typed errors, reconnects, notification streams and device profiles.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "unpkg": "dist/browser-auto.global.js",
@@ -22,6 +22,11 @@
       "types": "./dist/detect/index.d.ts",
       "import": "./dist/detect/index.mjs",
       "require": "./dist/detect/index.js"
+    },
+    "./detect/i18n/*": {
+      "types": "./dist/detect/i18n/*.d.ts",
+      "import": "./dist/detect/i18n/*.mjs",
+      "require": "./dist/detect/i18n/*.js"
     },
     "./browser-auto": {
       "default": "./dist/browser-auto.global.js"
@@ -81,6 +86,7 @@
     "dist",
     "README.md",
     "CHANGELOG.md",
+    "CHANGELOG-2.2.2.md",
     "CHANGELOG-2.2.0-and-earlier.md",
     "POWER_MANAGEMENT.md",
     "AGENTS.md"
@@ -131,10 +137,10 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/web-bluetooth": "^0.0.22",
     "typescript": "7.1.2",
-    "tsdown": "0.23.8",
+    "tsdown": "0.23.10",
     "vitest": "5.1.2",
     "esbuild": "^0.28.1"
   },

@@ -44,7 +44,7 @@ it.runIf(existsSync(bin))('serves both forms of help for every advertised comman
     expect(JSON.parse(json)).toMatchObject({ ok: true });
     expect(run(['--json', command, '-h'])).toBe(json);
   }
-}, 90_000);
+});
 
 it.runIf(existsSync(bin))('distinguishes usage from static findings with a typed remedy in JSON', () => {
   const run = fixture();
@@ -62,4 +62,4 @@ it.runIf(existsSync(bin))('distinguishes usage from static findings with a typed
   for (const finding of findings) {
     expect(finding.source_url).toBe('https://beacio.com/docs-md/errors.md#' + finding.code);
   }
-}, 60_000);
+});

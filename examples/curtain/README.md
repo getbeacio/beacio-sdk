@@ -6,7 +6,7 @@ Open [index.html](index.html) locally and choose **Try simulator**. There is no 
 
 ## Start with your own agent
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
 
 If the installed server lists the profiles, ask it to use `beacio_example` with `{"profile":"switchbot-curtain"}` or `{"profile":"switchbot-curtain-3"}`. The same page is available through the local CLI in an empty app folder with a version of `@beacio/mcp` that includes the examples.
 

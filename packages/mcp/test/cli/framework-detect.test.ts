@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { cliResult } from '../../src/cli/result.js';
 import { detectFramework } from '../../src/cli/utils/framework-detect.js';
 
 // REQ-SDK-04 AC#2: framework detection must classify a vendored-jQuery static-HTML
@@ -71,5 +72,29 @@ describe('framework-detect — vendored-jQuery static HTML (AC#2)', () => {
         expect(r.entryFile).toBe('public/index.html');
       },
     );
+  });
+});
+
+describe('framework-detect — a package.json that needs care', () => {
+  it('reads one that starts with a byte order mark, as npm does', () => {
+    const manifest = JSON.stringify({ dependencies: { react: '19', vite: '8' } });
+    withDir({ 'package.json': '\uFEFF' + manifest, 'src/main.tsx': '' }, (dir) => {
+      expect(detectFramework(dir)).toMatchObject({ framework: 'react-vite', entryFile: 'src/main.tsx' });
+    });
+  });
+
+  it('names the file when it is not JSON, also for an agent', async () => {
+    const message = 'package.json is not valid JSON. Fix it, then run the command again.';
+    const dir = scaffold({ 'package.json': '{ name: "secret" ', 'index.html': '<main></main>' });
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    try {
+      expect(() => detectFramework(dir)).toThrow(message);
+      for (const [command, args] of [['init', ['--dry-run']], ['migrate', ['--dry-run']]] as const) {
+        expect(await cliResult(command, args)).toMatchObject({ ok: false, error: { code: 'project_error', message } });
+      }
+    } finally {
+      cwd.mockRestore();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

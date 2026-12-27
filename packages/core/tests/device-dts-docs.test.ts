@@ -320,7 +320,7 @@ describe('R1 shipped .d.ts hover (tsc --lsp over dist/index.d.ts)', () => {
     } finally {
       await session.close();
     }
-  }, 60_000);
+  });
 
   afterAll(() => {
     if (project) {rmSync(project, { recursive: true, force: true });}

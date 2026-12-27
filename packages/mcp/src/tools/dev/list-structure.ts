@@ -1,6 +1,7 @@
 import type { Dirent} from 'node:fs';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import * as path from 'node:path';
+import { ToolInputError } from '../_common.js';
 import type { ToolDefinition } from '../_common.js';
 
 interface ListStructureInput {
@@ -125,14 +126,10 @@ export function runListStructure(input: ListStructureInput = {}): ListStructureO
     : process.cwd();
   const useGitignore = input.gitignore === true;
 
-  if (!existsSync(rootPath)) {
-    throw new Error(`Path does not exist: ${rootPath}`);
-  }
-
   const cwd = realpathSync(process.cwd());
-  const resolved = realpathSync(rootPath);
-  if (!resolved.startsWith(cwd + path.sep) && resolved !== cwd) {
-    throw new Error('rootPath must be within the current working directory');
+  const resolved = existsSync(rootPath) ? realpathSync(rootPath) : undefined;
+  if (!resolved || (!resolved.startsWith(cwd + path.sep) && resolved !== cwd)) {
+    throw new ToolInputError('invalid_arguments', 'Choose a folder inside this project.');
   }
 
   const gitignorePatterns = useGitignore ? loadGitignore(rootPath) : [];

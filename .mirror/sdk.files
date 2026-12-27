@@ -7,11 +7,14 @@ package.json
 .cursorrules
 .github
 AGENTS.md
+LICENSE
 README.md
 context7.json
 design-assets
 examples
 gemini-extension.json
 llms.txt
+plugin.json
+skills.sh.json
 skills
 tsconfig.json

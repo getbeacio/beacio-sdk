@@ -12,14 +12,14 @@
 - [Device evidence](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/devices) — optional local matching, packet examples, sources and limitations.
 - [Curtain simulator](https://github.com/wklm/beacio-sdk/tree/main/examples/curtain) — confirm the exact model and verify readback.
 - [Custom and unfamiliar protocols](https://beacio.com/docs-md/recipes.md) — a read-only local finder.
-- [Beyond foreground access](https://beacio.com/docs-md/premium.md) — background connections, local alerts, beacon scans, timed writes and peripheral mode.
+- [Beyond foreground access](https://beacio.com/docs-md/premium.md) — background connections, rules that answer a device with Safari closed, local alerts, beacon scans, timed writes and peripheral mode.
 - [Setup](https://beacio.com/setup) — install beacio, enable site access and return to a regular Safari tab.
 
 - For GATT call `navigator.bluetooth.requestDevice` directly from a tap. Ask for the right services. A name filter or `acceptAllDevices` grants no service by itself. Use `optionalServices` for additional UUIDs. Attach listeners before enabling notifications. Reacquire GATT objects and restore listeners on reconnect.
 - For live broadcasts, check `navigator.bluetooth.requestLEScan` separately and stop scanning when done. A beacon need not support GATT.
 - For a locked-screen session, local alerts, beacon scans or timed writes, check the exact `window.beacioIOS.backgroundSync` method. For phone-as-peripheral, use `window.beacioIOS.peripheral` directly. No chooser is needed. Verify [companion and website pass requirements](https://beacio.com/docs-md/premium.md). Make Stop available after reload.
 - Use a documented protocol. Profiles are optional. If the device is unknown, try a [read-only finder](https://beacio.com/docs-md/recipes.md). Respect blocked services and vendor authentication. Never automate firmware or DFU.
-- **Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and approve persistent actions separately. Never automate firmware or bypass vendor authentication.
+- **Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and timed program. beacio asks before a rule. Never automate firmware or bypass vendor authentication.
 - Provide an authorized, stable HTTPS preview link. In Safari [enable beacio](https://beacio.com/setup), grant site access and return to the app. Open a regular tab outside a preview frame. Test cancellation, recovery, disconnect, actual readings and Stop. Identify simulations and physical checks separately.
 
 ## Download one topic
@@ -28,12 +28,12 @@
 
 ## Optional developer tools
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
 
 - [Core](https://www.npmjs.com/package/@beacio/core) — install `@beacio/core` and import `{ Beacio }`. Use the same package for `@beacio/core/detect` and `@beacio/core/profiles`.
 - [React](https://www.npmjs.com/package/@beacio/react) — install `@beacio/react` with core.
-- [Local MCP](https://beacio.com/mcp) — `npx --yes --package=@beacio/mcp@2.2.4 beacio-mcp` for stdio.
-- [CLI](https://github.com/wklm/beacio-sdk/tree/main/packages/mcp) — if `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` lists `--json`, use `beacio --json` to find offline guides, action arguments and the hosting release status. Confirm results with the actual device.
+- [Local MCP](https://beacio.com/mcp) — `npx -y beacio-mcp` for stdio.
+- [CLI](https://github.com/wklm/beacio-sdk/tree/main/packages/mcp) — `npx -y beacio --json` lists offline guides, action arguments and the hosting release status. Confirm results with the actual device.
 - [Full docs](https://beacio.com/llms-full.txt) · [Example projects](https://github.com/wklm/beacio-sdk/tree/main/examples)
 
 **Problem report** · Use only Docs URL, beacio version, Browser and version, OS and version, Stage, Error code, Next action. Mark missing facts as `unknown`. Preview locally before sharing. Omit private URLs, device names, identifiers, readings, payloads, user input, credentials, logs and exception text. If listed, `beacio report --help --json` shows the options for a local draft. Ask before opening its prefilled link, which sends the draft to GitHub. Ask separately before posting to the [public tracker](https://github.com/wklm/beacio-sdk/issues).

@@ -62,14 +62,16 @@ export {
 // sibling of showInstallBanner. Re-exported from the package root (and from
 // core/browser-auto) so a classic <script> site can call
 // beacioDetect.presentError(error) with no module setup.
-export { presentError } from './error-presenter';
+export { describeError, presentError } from './error-presenter';
 export type { PresentErrorOptions, BeacioErrorCode } from './error-presenter';
-// REQ-SDK-07: the shared localized-string seam (built-in en/de packs + the pure
-// resolver) that both showInstallBanner and presentError consume. Exported so a
-// consumer can inspect/extend the packs or pre-resolve copy. The BeacioErrorCode
-// type is already exported above (the identical local union), so it is NOT
-// re-exported here to avoid an ambiguous re-export.
-export { EN_STRINGS, resolveStrings } from './i18n';
+// The words of showInstallBanner, presentError and the @beacio/react components: English and German
+// here, every other language as the pack `@beacio/core/detect/i18n/<tag>`. initBeacio loads the pack
+// it needs; loadLanguagePack and registerLanguagePack give one to the synchronous functions. The
+// BeacioErrorCode type is already exported above.
+export { EN_STRINGS, loadLanguagePack, registerLanguagePack, resolveStrings } from './i18n';
+// What a surface drawn from resolveStrings needs beside the pack: @beacio/react is one.
+export { fill as fillSlots, isolate as isolateName, scriptLineHeight } from './banner/content';
+export type { ComponentStrings } from './i18n/en.components';
 export type {
   DeepPartial,
   ErrorCopy,
@@ -86,6 +88,7 @@ import type { ExtensionInstallState } from './detect';
 import { BEACIO_EVENTS } from '../events';
 import { classifySafariPlatform, funnelServes, isOriginDenied, platformDeadEnd } from './route-probes';
 import { forgetReturnContext } from './install-state';
+import { loadLanguagePack } from './i18n';
 // REQ-OPT-P2.4 (tier-3 headless): the headless onboarding funnel state lives in onboarding-state.ts.
 export { resolveOnboardingState } from './onboarding-state';
 export type { OnboardingConfig, OnboardingState } from './onboarding-state';
@@ -93,10 +96,9 @@ export interface BeacioOptions {
   /** Operator/app name shown in the prompt (e.g. "FitTracker") */
   operatorName?: string;
   /**
-   * REQ-SDK-07: BCP-47 UI language (e.g. 'de') for the install banner. Threaded
-   * to showInstallBanner so the zero-config initBeacio path is localizable;
-   * omitted ⇒ the banner derives the language from navigator.language, else
-   * English. A `banner.lang` (below) overrides this for the banner specifically.
+   * REQ-SDK-07: BCP 47 UI language (e.g. 'de', 'zh-TW') for the install banner. Omitted ⇒
+   * navigator.language, else English. initBeacio loads that language's pack before it shows
+   * the banner. A `banner.lang` (below) overrides this for the banner specifically.
    */
   lang?: string;
   /** Install banner configuration, or false to disable */
@@ -163,18 +165,17 @@ async function maybeShowBanner(
   bannerStateOverride?: BannerState
 ): Promise<void> {
   if (options.banner === false) {return;}
-  const { showInstallBanner } = await import('./banner');
   const bannerConfig = typeof options.banner === 'object' ? options.banner : {};
+  const lang = bannerConfig.lang ?? options.lang;
+  const [{ showInstallBanner }] = await Promise.all([import('./banner'), loadLanguagePack(lang)]);
   const bannerOpts: BannerOptions = {
     // REQ-SDK-11: the co-brand theme (accentColor / brandLogoUrl / deviceName /
     // body / privacyBody) rides through on this spread of bannerConfig into
     // BannerOptions, so the zero-config initBeacio path is fully themeable.
     ...bannerConfig,
     operatorName: options.operatorName,
-    // REQ-SDK-07: thread the UI language so the zero-config initBeacio path is
-    // localizable; banner.lang wins over the top-level lang, and an omitted lang
-    // lets the banner derive from navigator.language (else English).
-    lang: bannerConfig.lang ?? options.lang,
+    // An omitted lang lets the banner derive it from navigator.language (else English).
+    lang,
     // REQ-PRD-03: feed the funnel position so the sheet shows the SPECIFIC remaining
     // step (or, on 'active', the once-only success toast) instead of restarting setup.
     state: bannerStateOverride ?? state,

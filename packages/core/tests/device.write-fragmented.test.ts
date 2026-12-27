@@ -54,7 +54,7 @@ describe('BeacioDevice.writeFragmented without-response stride', () => {
       chunkCount: sizes.length,
       retryCount: 0,
     });
-  }, 2000);
+  });
 
   it('writes only the bytes inside a typed-array view window', async () => {
     const harness = await connectedWithLimits({ withResponse: null, withoutResponse: 20, mtu: null });

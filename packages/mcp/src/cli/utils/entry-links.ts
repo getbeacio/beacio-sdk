@@ -37,20 +37,15 @@ function imports(text: string, path: string, module: boolean, follow: (src: stri
   }
 }
 
-/**
- * Use only the bounded source snapshot. Never read a file or fetch a URL from a
- * script reference. Build systems can resolve additional routes and imports.
- */
-export function entryLinks(sources: ReadonlyArray<{ path: string; text: string }>) {
-  const files = new Map(sources.map(({ path, text }) => [path, text]));
-  const pages = sources.filter(({ path }) => /\.html?$/i.test(path));
-  // A standalone snippet can be checked directly. Do not invent a framework's entry.
-  if (!pages.length) {return new Set(sources.length === 1 ? [sources[0].path] : []);}
-  const entry = HTML_ENTRY_CANDIDATES.find(path => files.has(path)) ??
-    (pages.length === 1 ? pages[0].path : undefined);
-  const linked = new Set<string>();
-  if (!entry) {return linked;}
-  linked.add(entry);
+const sourceFile = /\.(?:[cm]?[jt]sx?|vue|svelte)$/i;
+/** No browser runs these. A page that reaches one goes through a build tool first. */
+const builtFile = /\.(?:[cm]?tsx?|jsx|vue|svelte)$/i;
+/** What a build tool adds to an import without a file extension, in the order of Vite. */
+const endings = ['', '/index'].flatMap(dir => ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx'].map(end => dir + end));
+
+/** Every file the entry reaches. A build tool also completes imports that name no file extension. */
+function walk(files: ReadonlyMap<string, string>, entry: string, bundled: boolean) {
+  const linked = new Set([entry]);
   const html = htmlScripts(files.get(entry) ?? '');
   let remaining = 512;
   if (html.customBase || html.refs.length > remaining) {return linked;}
@@ -60,10 +55,12 @@ export function entryLinks(sources: ReadonlyArray<{ path: string; text: string }
     if (--remaining < 0 || reference.length > 512) {return;}
     const src = reference.split(/[?#]/)[0];
     if (fromImport && !/^(?:\.{1,2})?\//.test(src)) {return;}
-    if (!/^[\w./ -]+\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(src) || src.includes('//')) {return;}
+    if (!/^[\w./ -]+$/.test(src) || src.includes('//')) {return;}
     if (src.startsWith('/') && nested) {return;}
-    const path = src.startsWith('/') ? src.slice(1) : posix.join(posix.dirname(parent), src);
-    if (!safeSourcePath(path) || !files.has(path)) {return;}
+    const target = src.startsWith('/') ? src.slice(1) : posix.join(posix.dirname(parent), src);
+    const path = sourceFile.test(target) ? target
+      : bundled && fromImport ? endings.map(end => target + end).find(file => files.has(file)) : undefined;
+    if (!path || !safeSourcePath(path) || !files.has(path)) {return;}
     linked.add(path);
     if (module) {modules.add(path);}
   }
@@ -75,7 +72,28 @@ export function entryLinks(sources: ReadonlyArray<{ path: string; text: string }
   for (const path of linked) {
     if (path === entry) {continue;}
     if (remaining <= 0) {break;}
-    imports(files.get(path) ?? '', path, modules.has(path), src => link(path, src, true, true));
+    const text = files.get(path) ?? '';
+    const scripts = /\.(?:vue|svelte)$/i.test(path) ? htmlScripts(text).parts : [{ text }];
+    for (const script of scripts) {
+      imports(script.text, path, modules.has(path), src => link(path, src, true, true));
+    }
   }
   return linked;
+}
+
+/**
+ * Use only the bounded source snapshot. Never read a file or fetch a URL from a
+ * script reference. Build systems can resolve additional routes and imports.
+ */
+export function entryLinks(sources: ReadonlyArray<{ path: string; text: string }>) {
+  const files = new Map(sources.map(({ path, text }) => [path, text]));
+  const pages = sources.filter(({ path }) => /\.html?$/i.test(path));
+  // A standalone snippet can be checked directly. Do not invent a framework's entry.
+  if (!pages.length) {return new Set(sources.length === 1 ? [sources[0].path] : []);}
+  const entry = HTML_ENTRY_CANDIDATES.find(path => files.has(path)) ??
+    (pages.length === 1 ? pages[0].path : undefined);
+  if (!entry) {return new Set<string>();}
+  // First as a browser reads the page. It asks for each import by the exact name.
+  const linked = walk(files, entry, false);
+  return [...linked].some(path => builtFile.test(path)) ? walk(files, entry, true) : linked;
 }

@@ -142,7 +142,7 @@ const CATALOG: Array<CatalogEntry> = [
     id: 'docs:peripheral',
     topic: 'Peripheral mode',
     url: 'https://beacio.com/docs-md/premium.md',
-    snippet: 'Advertise a GATT service from the phone. Check the website pass and companion app. Skip the chooser.',
+    snippet: 'Advertise a GATT service from the phone. Check the website pass. Skip the chooser.',
     keywords: ['peripheral', 'advertise', 'advertising', 'subscriber', 'addService'],
     category: 'docs',
   },

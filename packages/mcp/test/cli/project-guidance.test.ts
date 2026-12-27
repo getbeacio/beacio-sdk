@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
@@ -56,7 +57,10 @@ describe('project guidance', () => {
     expect(Buffer.byteLength(addition)).toBeLessThan(2000);
     expect(addition).toContain('<!-- beacio:begin v=' + pkg.version + ' -->');
     expect(addition).toContain('<!-- beacio:end -->');
-    expect(addition).toContain('npx --yes --package=@beacio/mcp@' + pkg.version + ' beacio');
+    expect(addition).toContain('Without a local CLI, use `npx -y beacio` for `beacio`.');
+    expect(addition).not.toContain('--package=@beacio/mcp');
+    expect(addition).not.toContain('once published');
+    expect(addition).not.toMatch(/\bbeacio(?:-mcp)?@\d/);
     expect(read('CLAUDE.md')).toEqual(original);
     expect(await plan.apply()).toMatchObject({ ok: true, changed: true });
     expect(await run('--apply')).toMatchObject({ ok: true, changed: false });
@@ -146,6 +150,28 @@ describe('project guidance', () => {
     expect(read('AGENTS.md')).toBe(original);
   });
 
+  it('replaces an intact managed block carrying the old long npx command without force', async () => {
+    put('AGENTS.md', secret);
+    await approve();
+    const current = read('AGENTS.md');
+    const shortLine = 'Without a local CLI, use `npx -y beacio` for `beacio`.';
+    const oldLine = 'Without a local CLI, use `npx --yes --package=@beacio/mcp@2.2.4 beacio` for `beacio` once published.';
+    const bodyStart = current.indexOf('## Bluetooth Low Energy');
+    const bodyEnd = current.indexOf('<!-- beacio:end -->');
+    const oldBody = current.slice(bodyStart, bodyEnd).replace(shortLine, oldLine);
+    expect(oldBody).toContain(oldLine);
+    const oldHash = createHash('sha256').update(JSON.stringify([false, 2, oldBody])).digest('hex');
+    const oldFile = secret + '\n\n<!-- beacio:begin v=2.2.4 -->\n<!-- beacio:meta created=0 gap=2 sha256=' + oldHash + ' -->\n' + oldBody + '<!-- beacio:end -->\n';
+    put('AGENTS.md', oldFile);
+    expect(await run()).toMatchObject({ ok: false, status: 'stale', error: { code: 'stale_guidance' } });
+    const plan = await review();
+    expect(plan.files[0].addition).toContain(shortLine);
+    expect(plan.files[0].addition).not.toContain('--package=@beacio/mcp');
+    expect(plan.files[0].addition).not.toContain('once published');
+    expect(await plan.apply()).toMatchObject({ ok: true, status: 'updated' });
+    expect(read('AGENTS.md')).toBe(current);
+  });
+
   it.each(['file', 'content'])('rejects approval if a %s changes after the preview', async kind => {
     put('AGENTS.md', secret);
     const plan = await review();
@@ -196,7 +222,7 @@ describe('project guidance', () => {
     const preview = previewSchema.parse(execute('0.1.0', ['init', '--agents', '--json'], 0));
     expect(execute('0.1.1', preview.next.argv.slice(1), 1)).toMatchObject({ error: { code: 'stale_review' } });
     expect(read('site/AGENTS.md')).toBe(secret);
-  }, 40_000);
+  });
 
   it.each([
     '<!-- beacio BLE guidance -->',
@@ -256,6 +282,9 @@ describe('project guidance', () => {
     };
     expect(invoke(['--apply'], 1)).toContain('--review');
     expect(invoke(reviewed([]))).toMatch(/CLAUDE\.md[\s\S]*--remove/);
+    expect(read('CLAUDE.md')).toContain('Without a local CLI, use `npx -y beacio` for `beacio`.');
+    expect(read('CLAUDE.md')).not.toContain('--package=@beacio/mcp');
+    expect(read('CLAUDE.md')).not.toContain('once published');
     expect(invoke([])).toContain('already current');
     put('CLAUDE.md', read('CLAUDE.md').replace('v=' + pkg.version, 'v=1.0.0'));
     expect(invoke([], 1)).toContain('--apply');
@@ -266,5 +295,5 @@ describe('project guidance', () => {
     expect(read('CLAUDE.md')).toBe(secret + '\r\n');
     put('CLAUDE.md', secret + '\n<!-- beacio:end -->');
     expect(invoke(['--apply'], 1)).toContain('line 2');
-  }, 60_000);
+  });
 });

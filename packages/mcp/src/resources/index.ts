@@ -167,8 +167,8 @@ Mount \`<BeacioProvider>\` above hooks. Trigger device selection and scanning fr
 - \`useCharacteristic(device, service, characteristic)\` — read, write, subscribe, unsubscribe
 - \`useScan()\` — start, stop, scanState, devices (foreground advertisements)
 - \`useProfile(ProfileClass, device)\` — profile, connect, error
-- \`useBackgroundSync()\` — list, requestPermission, requestBackgroundConnection, registerCharacteristicNotifications, registerBeaconScanning.
-  At render, get \`const { core } = useBeacio()\`. Before Stop, await \`core.backgroundSync.getRegistrations()\` so a failed lookup throws. The hook's \`list()\` can return an empty array on error. Match the type, ID and local target. A shared connection can keep its ID after replacement. Check its \`createdAt\` and any rule. If uncertain, open background settings in beacio. Otherwise await the freshly listed handle's \`unregister()\` and verify removal with another successful lookup. Check separately approved rules in beacio.
+- \`useBackgroundSync()\` — registrations, list, unregister, requestPermission, requestBackgroundConnection, registerCharacteristicNotifications, registerBeaconScanning, declareProgram, error.
+  Before Stop compare the entry's \`createdAt\` with the one you saved. A newer request from another page can reuse the ID. Stop with the hook's \`unregister(id)\`, then read \`list()\`. It returns an empty array when the lookup fails, so check \`error\` too. A handle's own \`unregister()\` stops the work but leaves it in \`registrations\` until the next \`list()\`. Each call of the hook keeps its own list, so call it once and pass the result down. A program from \`declareProgram\` has no handle and is never listed. Bound it with \`stop\` and disconnect the device to end it early. An approved rule is stopped in beacio.
 - \`<DeviceScanner />\`, \`<ServiceExplorer />\`, \`<InstallationWizard />\`
 `,
         },

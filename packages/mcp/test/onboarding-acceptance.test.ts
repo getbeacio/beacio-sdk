@@ -8,74 +8,84 @@ import { buildServer } from '../src/server.js';
 import { FRAMEWORKS, INTENTS, runInstallPlan } from '../src/tools/install-plan.js';
 import { runVerifyIntegration } from '../src/tools/verify-integration.js';
 import { runExample } from '../src/tools/example.js';
+import { events } from './support/generated-pages.js';
+import { beacioWithRules, buttonDevices } from './support/rule-model.js';
 
-describe('the SDK README rule fixture', () => {
-  function fixture() {
+describe('the rule example in the SDK README', () => {
+  function example(beacio = beacioWithRules()) {
     const root = join(import.meta.dirname, '../../..');
     const source = join(root, 'sdk-public/README.md');
     const text = readFileSync(existsSync(source) ? source : join(root, 'README.md'), 'utf8');
     const code = text.split('## Offer a rule\n')[1].split('```js\n')[1].split('```')[0];
-    const controller = new AbortController();
-    const device = { id: 'fixture', gatt: { connected: true } };
-    const service = { device };
-    const session = { device, trigger: { service }, reply: { service }, signal: controller.signal };
-    const offer: { disabled: boolean; onclick: (() => Promise<void>) | null } = { disabled: true, onclick: null };
-    const output = { textContent: '' };
-    const request = vi.fn<(options: unknown) => Promise<{ rule?: EventTarget }>>();
-    const window = { beacioIOS: { backgroundSync: { requestBackgroundConnection: request } } };
-    runInNewContext(code + '\nbindTestRule(session, offer, output)', { session, offer, output, window });
-    expect(request).not.toHaveBeenCalled();
-    expect(offer.disabled).toBe(false);
-    return { session, offer, output, request, controller };
+    const again = { hidden: true, onclick: null as null | (() => Promise<void>) };
+    const answer = { textContent: '' };
+    const { device, button, light } = buttonDevices().get('lamp');
+    const document = events();
+    const run = runInNewContext(code + '\nanswerWithSafariClosed', {
+      window: { beacioIOS: { backgroundSync: beacio.backgroundSync } }, document, again, answer,
+    }) as (...args: Array<unknown>) => Promise<void>;
+    return { beacio, document, again, answer, offer: () => run(device, button, light), request: beacio.backgroundSync.requestBackgroundConnection };
   }
 
-  it('requires a new tap after gesture loss and shows the initial and subsequent answers independently of activity', async () => {
-    const { offer, output, request, controller } = fixture();
-    const rule = Object.assign(new EventTarget(), { state: 'denied', active: true });
-    request.mockRejectedValueOnce({ name: 'SecurityError' }).mockResolvedValueOnce({ rule });
-    await offer.onclick!();
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(output.textContent).toContain('tap Offer again');
-    expect(offer.disabled).toBe(false);
-    await offer.onclick!();
+  it('offers the live characteristics in the Connect tap and shows the answer given in beacio', async () => {
+    const { beacio, again, answer, offer, request } = example();
+    await offer();
+    const { deviceId, rule } = request.mock.calls[0][0];
+    expect(deviceId).toBe('lamp');
+    expect(rule.when.characteristic).toHaveProperty('startNotifications');
+    expect(rule.send.values.map(value => [...value])).toEqual([[1], [0]]);
+    expect(again.hidden).toBe(true);
+    expect(answer.textContent).toContain('prompt');
+    beacio.add('lamp');
+    expect(answer.textContent).toContain('granted');
+  });
+
+  it('shows one button for a tap that is too old, and needs none on a later visit', async () => {
+    const { beacio, again, answer, offer, request } = example();
+    beacio.site.tapAge = 6000;
+    await offer();
+    expect(again.hidden).toBe(false);
+    expect(answer.textContent).toContain('Tap once more');
+    beacio.site.tapAge = 0;
+    await again.onclick!();
     expect(request).toHaveBeenCalledTimes(2);
-    expect(output.textContent).toMatch(/denied.*rule is active/);
-    rule.state = 'granted';
-    rule.active = false;
-    rule.dispatchEvent(new Event('change'));
-    expect(output.textContent).toMatch(/granted.*Inactive/);
-    controller.abort();
-    rule.dispatchEvent(new Event('change'));
-    expect(output.textContent).toMatch(/Check.*beacio/);
-    expect(offer.onclick).toBeNull();
+    expect(again.hidden).toBe(true);
+    beacio.add('lamp');
+    beacio.leave();
+    beacio.site.tapAge = 60_000;
+    const later = example(beacio);
+    await later.offer();
+    expect(later.again.hidden).toBe(true);
+    expect(later.answer.textContent).toContain('granted');
   });
 
-  it('ignores a late response from a previous connection', async () => {
-    const { offer, output, request, controller } = fixture();
-    request.mockResolvedValueOnce({ rule: new EventTarget() });
-    const pending = offer.onclick!();
-    controller.abort();
-    output.textContent = 'New session';
-    await pending;
-    expect(output.textContent).toBe('New session');
-    expect(offer.onclick).toBeNull();
+  it('reads the answer on return when iOS restarted beacio meanwhile', async () => {
+    const { beacio, document, answer, offer } = example();
+    await offer();
+    beacio.restart();
+    beacio.add('lamp');
+    expect(answer.textContent).toContain('prompt');
+    document.emit('visibilitychange');
+    await vi.waitFor(() => expect(answer.textContent).toContain('granted'));
   });
 
-  it('rechecks the connection and handles, and leaves an unknown outcome for review', async () => {
-    const { session, offer, output, request } = fixture();
-    session.trigger = { service: session.trigger.service };
-    await offer.onclick!();
-    expect(request).not.toHaveBeenCalled();
-    expect(output.textContent).toMatch(/Check.*beacio/);
-    const lost = fixture();
-    lost.session.device.gatt.connected = false;
-    await lost.offer.onclick!();
-    expect(lost.request).not.toHaveBeenCalled();
-    const missing = fixture();
-    missing.request.mockResolvedValueOnce({});
-    await missing.offer.onclick!();
-    expect(missing.offer.disabled).toBe(true);
-    expect(missing.output.textContent).toMatch(/Check.*beacio/);
+  it('removes the plain connection that an older beacio without rules makes', async () => {
+    const { beacio, answer, offer } = example(beacioWithRules({ rules: false }));
+    await offer();
+    expect(beacio.unregister).toHaveBeenCalledOnce();
+    expect(answer.textContent).toContain('Update beacio');
+  });
+
+  it('shows the reason of any other refusal and lets the page go on', async () => {
+    const { beacio, again, answer, offer } = example();
+    beacio.site.reject = new DOMException('Rules need iOS 26.', 'NotSupportedError');
+    await expect(offer()).resolves.toBeUndefined();
+    expect(answer.textContent).toBe('Rules need iOS 26.');
+    expect(again.hidden).toBe(true);
+    beacio.site.reject = new DOMException('The pass check is pending.', 'InvalidStateError');
+    await offer();
+    expect(answer.textContent).toBe('The pass check is pending.');
+    expect(again.hidden).toBe(false);
   });
 });
 
@@ -136,11 +146,6 @@ describe('agent onboarding', () => {
         const text = (result.content as Array<{ text: string }>)[0].text;
         expect(result.structuredContent).toEqual(JSON.parse(text));
         if (name === 'beacio_install_plan') {expect(result.structuredContent).toEqual(runInstallPlan());}
-        if (name === 'beacio_ios_extras_guide' && args.api === 'backgroundSync') {
-          expect(result.structuredContent).toMatchObject({
-            rule: { option_type: 'BackgroundRuleInit', requires_gesture: true, requires_separate_consent: true, automatic_retry: false },
-          });
-        }
       }
       const { resources } = await client.listResources();
       expect(resources.length).toBeGreaterThanOrEqual(7);
@@ -161,7 +166,7 @@ describe('agent onboarding', () => {
         }
         if (uri === 'beacio://docs/api') {
           expect(text).toContain("device.on('disconnected', fn): () => void");
-          expect(text).toMatch(/before Stop.*getRegistrations\(\).*createdAt.*rule.*unregister\(\).*verify removal/is);
+          expect(text).toMatch(/before Stop.*createdAt.*unregister\(id\).*list\(\).*error/is);
           expect(text).not.toContain("saved registration's unregister()");
         }
         if (uri === 'beacio://docs/quickstart') {expect('text' in contents[0] && contents[0].text).toContain('navigator.bluetooth.requestDevice');}

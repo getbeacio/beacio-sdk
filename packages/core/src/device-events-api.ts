@@ -95,8 +95,8 @@ export abstract class BeacioDeviceEventsApi extends BeacioDeviceConnectionApi {
    * dispatched on the underlying `BluetoothRemoteGATTCharacteristic`. This method
    * resolves that characteristic (via the same cached lookup `read`/`subscribe`
    * use) and forwards each `beacio:overflow` event to `listener`. The
-   * `CustomEvent.detail` carries the eviction metadata (`evictedCount`,
-   * `queueCapacity`, `seq`, `timestamp`); `@beacio/core/profiles` decodes it into a
+   * `CustomEvent.detail` carries the eviction metadata (`lostCount`,
+   * `evictedCount`, `queueCapacity`, `seq`, `timestamp`); `@beacio/core/profiles` decodes it into a
    * typed {@link NativeOverflowEvent} for you. The recommended response is a
    * fresh `read()` to resynchronise any UI that was tracking the last notified
    * value.

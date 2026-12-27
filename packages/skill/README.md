@@ -6,7 +6,7 @@ Help your coding agent build or adapt Bluetooth Low Energy web apps for iPhone a
 
 For projects that keep agent resources in npm, install with `npm install --save-dev @beacio/skill`. This package contains instructions and examples. It has no application runtime. An npm install alone does not configure a coding agent.
 
-Copy the entire `node_modules/@beacio/skill/skills/web-bluetooth-device-app/` directory, including `references/`, into the skill directory your agent reads. Review existing files first.
+Copy the entire `node_modules/@beacio/skill/skills/web-bluetooth-device-app/` directory, including `references/`, into the skill directory your agent reads. Review existing files first. If you copied this folder from an earlier version, copy it again: since 2.2.5 a background rule is offered in the same tap as Connect.
 
 | Agent | Project directory |
 | --- | --- |

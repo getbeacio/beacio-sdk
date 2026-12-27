@@ -36,7 +36,7 @@ export interface ToolEntry {
 const installPlanSchema = z.object({
   framework: z.enum(FRAMEWORKS).optional(),
   package_manager: z.enum(PACKAGE_MANAGERS).optional(),
-  intent: z.enum(INTENTS).optional().describe('Infer from the task. Use peripheral when a peer should connect to the phone, nearby for visible advertisements, beacons for background alerts from advertisements and background for a connection while hidden.'),
+  intent: z.enum(INTENTS).optional().describe('Infer from the task. Use background-rule to answer a device’s button with Safari closed, peripheral when a peer should connect to the phone, nearby for visible advertisements, beacons for background alerts from advertisements and background for a connection while hidden.'),
   include_ios_extras: z.boolean().optional().describe('Expand the included feature guide with stop and fallback details.'),
 });
 

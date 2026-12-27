@@ -93,8 +93,8 @@ function fakeNavigator(spec: FakeNavigatorSpec): Navigator {
 }
 
 /**
- * `'no-matchmedia'` is the jsdom / older-WebKit case: the predicate must fall back
- * to `navigator.standalone` instead of throwing on a missing matchMedia.
+ * `'no-matchmedia'` is the case of older WebKit and of jsdom before 31.1: the predicate must
+ * fall back to `navigator.standalone` instead of throwing on a missing matchMedia.
  */
 type FakeDisplayMode = 'standalone' | 'browser' | 'no-matchmedia';
 function fakeWindow(displayMode: FakeDisplayMode): Window {

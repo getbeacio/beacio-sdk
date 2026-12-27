@@ -10,6 +10,13 @@ import { parseFlags } from './flags.js';
 
 const args = new Set(process.argv.slice(2));
 
+// `npx -y beacio-mcp` starts this server. A project command after it would wait for a client forever.
+const word = process.argv[2];
+if (word && !word.startsWith('-') && word !== 'beacio-mcp') {
+  process.stderr.write('This starts the MCP server. For project commands run: npx -y beacio <command>\n');
+  process.exit(2);
+}
+
 if (args.has('--help') || args.has('-h')) {
   process.stderr.write(
     `Usage: beacio-mcp [options]\n\nOptions:\n  --consumer                   Consumer tool visibility mode (default)\n  --developer                  Developer tool visibility mode (includes all tools)\n  --read-only                  Expose only read-only tools\n  --local-only                 Expose only local tools\n  -E, --experimental-tool <name>  Enable a specific experimental tool (repeatable)\n  --help, -h                   Show this help message\n  --version, -v                Print version and exit\n`,

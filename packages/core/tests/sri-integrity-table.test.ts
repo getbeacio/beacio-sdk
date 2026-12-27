@@ -1,6 +1,6 @@
 /**
- * W15 (SRI-01) — committed SRI integrity-table drift guard for the two
- * SRI-pinnable `@beacio/core` browser bundles.
+ * W15 (SRI-01) — committed SRI integrity-table drift guard for the
+ * `@beacio/core` browser bundles a page can load with an `integrity` value.
  *
  * The cdn worker serves `cdn.beacio.com/self-host/...` (SRI-pinnable beacio-owned
  * bytes), and operators who pin Subresource Integrity on a `<script>` load need a
@@ -33,8 +33,8 @@
  *   (a) `dist/integrity.json` EXISTS. That it is the committed artifact (not a
  *       stray) is check:integrity-json's job: it fails when the table is untracked
  *       or differs from the index.
- *   (b) The table carries a `sha384` entry for each of `auto.mjs` and
- *       `browser-auto.global.js`, plus the `version` it was generated against.
+ *   (b) The table carries a `sha384` entry for each of `auto.mjs`,
+ *       `browser-auto.global.js` and every `browser-auto.<tag>.global.js`, plus the `version` it was generated against.
  *   (c) Each on-disk digest EXACTLY matches `sha384(<freshly built bundle>)`.
  *       A mismatch is either drift (regenerate via `npm run build -w packages/core`)
  *       or tamper (restore the bundle from git) — both are SRI-critical: a
@@ -65,6 +65,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { languageBundle, packTags } from '../scripts/language-packs.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -72,8 +73,8 @@ const INTEGRITY_JSON = path.join(DIST, 'integrity.json');
 const GENERATOR = path.join(ROOT, 'scripts', 'generate-integrity.mjs');
 const PKG_JSON = path.join(ROOT, 'package.json');
 
-const ENTRIES = ['auto.mjs', 'browser-auto.global.js'] as const;
-type EntryName = (typeof ENTRIES)[number];
+const ENTRIES = ['auto.mjs', 'browser-auto.global.js', ...packTags.map(languageBundle)];
+type EntryName = string;
 
 function sha384(bytes: string | NodeJS.ArrayBufferView): string {
   return createHash('sha384').update(bytes).digest('base64');

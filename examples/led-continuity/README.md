@@ -14,7 +14,7 @@ Choose how to blink the LED.
 
 ## Step by step
 
-1. **For Background continuity, open the beacio app first.** You see the beacio app. Come back to Safari and tap Start blinking within 10 minutes. Background continuity works from iOS 26. Foreground only works without the app.
+1. **For Background continuity, open the beacio app first.** You see the beacio app. Come back to Safari and tap Start blinking within 10 minutes. Background continuity needs iOS 26 or iPadOS 26 and Live Activities on for beacio. Foreground only works without the app.
 2. **Tap Connect and choose your LED** (or **EmulatedPeripheral**). The page listens and reads without sending commands.
 3. **Choose Foreground only or Background continuity.** Use one tab. This site's pages, [tap to record](../tap-to-record) included, share one background connection. Background continuity can keep writing for hours after you close Safari.
 4. **Tap Start blinking** to approve the selected mode for this LED. In background mode, wait for the page to show step 5 before leaving. You can tap Stop while the request is pending.
@@ -50,14 +50,14 @@ A sketch, not a measurement: how soon Safari slows and pauses a hidden page vari
 
 ## How the code works
 
-[`index.html`](index.html) loads [`app.js`](app.js) and [`blink.js`](blink.js) directly. No build or library is required. Standard Web Bluetooth handles the chooser, GATT, reads, notifications and foreground writes. The beacio Safari extension provides `navigator.bluetooth` on iPhone and iPad. Background continuity works from iOS 26. It also needs the companion app, opened in the 10 minutes before Start, and a [website pass](https://beacio.com/docs#registered-websites).
+[`index.html`](index.html) loads [`app.js`](app.js) and [`blink.js`](blink.js) directly. No build or library is required. Standard Web Bluetooth handles the chooser, GATT, reads, notifications and foreground writes. The beacio Safari extension provides `navigator.bluetooth` on iPhone and iPad. Background continuity also needs what [step 1](#step-by-step) lists and a [website pass](https://beacio.com/docs#registered-websites).
 
 - `connect()` calls `navigator.bluetooth.requestDevice()` directly from the tap. It attaches the listener before `startNotifications()`, handles an immediate value, and discards stale reads, listeners and timers on disconnect. Reconnecting gets fresh GATT objects.
 - `startForegroundBlinking()` writes alternating commands every two seconds, skipping a tick when another operation is pending. Stop clears the timer and waits for that operation.
 - `startBackgroundBlinking()` checks `window.beacioIOS.backgroundSync.getRegistrations()` before calling `requestBackgroundConnection({ deviceId, program })`. It refuses to replace an existing connection. The companion runs the same two frames with a uniform 2000 ms timer.
 - The demo saves the purpose, device ID, registration ID and creation time in this browser’s local storage for this app path. If your browser blocks storage, use Foreground only and check beacio’s background settings first. A failed save after registration triggers a fresh check before rollback. Stop stays available if removal is uncertain.
 
-The 2.2.4 CLI can report `unsupported_role` for `beacio check --intent background` or `--intent programs` here. Its static check misses the `background()` helper. Check `canProgram()` on the connected device and use the [steps above](#step-by-step) to verify the program and Stop.
+Check `canProgram()` on the connected device and use the [steps above](#step-by-step) to verify the program and Stop.
 
 ### How Stop identifies a program
 

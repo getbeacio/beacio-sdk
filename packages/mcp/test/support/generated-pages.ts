@@ -11,11 +11,17 @@ export function events() {
     emit: (key: string, event: unknown = {}) => handlers.get(key)?.(event),
   };
 }
-type Button = { textContent: string; hidden: boolean; disabled: boolean; value: string; onclick(): Promise<void> };
+type Button = {
+  checked: boolean; textContent: string; hidden: boolean; disabled: boolean; value: string;
+  onclick(): Promise<void>; onchange(): void;
+};
 export function open(html: string, bluetooth?: object, beacioIOS?: object, storage = new Map<string, string>(), pathname = '/app/') {
   const fields: Record<string, Button> = {};
   for (const [tag, id] of html.matchAll(/<[^>]*\sid="([^"]+)"[^>]*>/g)) {
-    fields[id] = { textContent: '', hidden: tag.includes('hidden'), disabled: tag.includes('disabled'), value: '', onclick: async () => {} };
+    fields[id] = {
+      checked: false, textContent: '', hidden: tag.includes('hidden'), disabled: tag.includes('disabled'),
+      value: '', onclick: async () => {}, onchange: () => {},
+    };
   }
   const document = { ...events(), visibilityState: 'visible', getElementById: (id: string) => fields[id] };
   const window = { ...events(), beacioIOS, isSecureContext: true, top: {} };

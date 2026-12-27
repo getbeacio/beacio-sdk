@@ -91,7 +91,7 @@ export type SafariPlatform = 'ios-safari' | 'ios-home-screen-web-app' | 'macos-s
  * `nav` and `win` are REQUIRED parameters: the caller owns the
  * `typeof window !== 'undefined'` guard. The `typeof win.matchMedia` test is not an
  * optionality check on our own API — it is a capability probe for environments
- * (jsdom, older WebKit) that do not implement matchMedia at all.
+ * (jsdom before 31.1, older WebKit) that do not implement matchMedia at all.
  */
 export function isIOSHomeScreenWebApp(nav: Navigator, win: Window): boolean {
   return (

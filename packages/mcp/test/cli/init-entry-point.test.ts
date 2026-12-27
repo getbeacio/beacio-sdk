@@ -15,8 +15,7 @@ const ENTRY = join(import.meta.dirname, '..', '..', 'src', 'cli', 'index.ts');
 const require = createRequire(import.meta.url);
 const TSX_CLI = join(dirname(require.resolve('tsx/package.json')), 'dist', 'cli.mjs');
 
-// Each case starts a cold tsx process: the suite's timeout matches the spawn's own.
-describe('beacio init through the CLI entry point', { timeout: 60_000 }, () => {
+describe('beacio init through the CLI entry point', () => {
   let fixtureDir: string;
   const ENTRY_FILE = 'src/main.tsx';
   const ORIGINAL = "console.log('app');\n";

@@ -6,6 +6,8 @@
  */
 import type {
   BackgroundConnectionOptions as CoreBackgroundConnectionOptions,
+  BackgroundProgram as CoreBackgroundProgram,
+  BackgroundProgramReply as CoreBackgroundProgramReply,
   BackgroundRegistration as CoreBackgroundRegistration,
   BeaconScanningOptions as CoreBeaconScanningOptions,
   CharacteristicNotificationOptions as CoreCharacteristicNotificationOptions,
@@ -13,6 +15,7 @@ import type {
   NotificationTemplate as CoreNotificationTemplate,
   RequestDeviceOptions as CoreRequestDeviceOptions,
   Beacio as BeacioCore,
+  BeacioBackgroundPrograms,
   BeacioBackgroundSync,
   BeacioDevice,
   BeacioError as BeacioErrorType,
@@ -81,7 +84,7 @@ export interface UseBluetoothReturn {
   extensionInstallState: 'not-installed' | 'installed-inactive' | 'active';
   isSupported: boolean;
   ble: BeacioCore;
-  backgroundSync: BeacioBackgroundSync;
+  backgroundSync: BeacioBackgroundSync & BeacioBackgroundPrograms;
   peripheral: BeacioPeripheral;
   requestDevice: (options?: RequestDeviceOptions) => Promise<BeacioDevice | null>;
   getDevices: () => Promise<Array<BeacioDevice>>;
@@ -147,20 +150,46 @@ export interface UseScanReturn {
 }
 
 export interface UseBackgroundSyncOptions {
+  /** Read the list on mount (default: false). A failed read leaves it empty and sets no `error`. */
   autoFetch?: boolean;
 }
 
 export interface UseBackgroundSyncReturn {
   permissionState: CoreNotificationPermissionState | null;
+  /**
+   * This hook call's own copy of the list. It is read again when a rule's status changes, and when the page
+   * is shown again while the list holds a rule. Changes made by another component, another tab or a handle's
+   * own `unregister()` show after the next `list()`.
+   * Pass `registrations` to child components, not a `rule`: a rule object changes in place.
+   */
   registrations: Array<CoreBackgroundRegistration>;
   isLoading: boolean;
+  /** The last failed call. `error.message` holds beacio's reason, `error.suggestion` a general text. */
   error: BeacioErrorType | null;
+  /**
+   * True in Safari once beacio may run on the page, also before Web Bluetooth is enabled for the site.
+   * True on a Mac too, where every background request rejects.
+   */
   isSupported: boolean;
   requestPermission: () => Promise<CoreNotificationPermissionState | null>;
   requestBackgroundConnection: (options: CoreBackgroundConnectionOptions) => Promise<CoreBackgroundRegistration | null>;
+  /**
+   * Timed writes while the page is hidden. The reply is no handle: the program is not in
+   * `registrations`, and `unregister()` does not stop it. It ends at its `stop` limits, after at most
+   * 5 minutes, on the device's `disconnect()` or when the link is lost.
+   */
+  declareProgram: (program: CoreBackgroundProgram) => Promise<CoreBackgroundProgramReply | null>;
   registerCharacteristicNotifications: (options: CoreCharacteristicNotificationOptions) => Promise<CoreBackgroundRegistration | null>;
   registerBeaconScanning: (options: CoreBeaconScanningOptions) => Promise<CoreBackgroundRegistration | null>;
+  /**
+   * Read the list. A failed read returns `[]`, sets `error` and keeps `registrations`. After a restart
+   * beacio lists an open question without its `rule`. The result shows that, `registrations` keeps the rule.
+   */
   list: () => Promise<Array<CoreBackgroundRegistration>>;
+  /**
+   * End a registration of any kind and take it out of `registrations`. A rule the person approved
+   * runs on: they stop it in beacio.
+   */
   unregister: (registrationId: string) => Promise<void>;
   update: (registrationId: string, template: Partial<CoreNotificationTemplate>) => Promise<void>;
   clearError: () => void;

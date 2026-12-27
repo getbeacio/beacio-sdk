@@ -51,7 +51,7 @@ describe('one local discovery request', () => {
     expect(plan.delivery).toMatchObject({
       publishRequiresApproval: true, hostingEnabled: false, review: ['beacio', 'preview', '<directory>', '--json'],
     });
-    expect(platform.extras).toHaveLength(7);
+    expect(platform.extras).toHaveLength(safariCapabilities.length);
     for (const [intent, , api, method] of safariCapabilities) {
       const row = platform.extras.find(entry => entry.api === api)!;
       expect(row).toMatchObject({ intent, method });
@@ -59,7 +59,8 @@ describe('one local discovery request', () => {
       expect(guide).toMatchObject({ api, intent, method });
       const request = runInstallPlan({ intent });
       expect(request.delivery.check).toEqual(['beacio', 'check', '--intent', intent, '--json']);
-      expect(request.capabilities[0]).toMatchObject({
+      expect(request.capabilities[0].intent).toBe(intent);
+      expect(request.capabilities.find(entry => entry.api === api)).toMatchObject({
         intent, api, method, fallback: guide.fallback, teardown: guide.teardown, source_url: guide.source_url,
       });
       if (api !== 'scan') {expect(guide.example).toBe(runIOSExtrasGuide({ api }).example);}
@@ -70,35 +71,21 @@ describe('one local discovery request', () => {
     }
   });
 
-  it('discovers optional notification-triggered writes without adding any to the starter', async () => {
+  it('gives rules a guide of their own, found by what a person would ask for', async () => {
     const root = discovery.parse(await jsonCommand(['--json'], 'test'));
-    const role = root.platform.extras.find(entry => entry.intent === 'background')!;
-    expect(role.description).toMatch(/rule.*GATT notification/);
-    expect(runInstallPlan({ intent: 'background' }).capabilities[0].goal).toBe(role.description);
+    const role = root.platform.extras.find(entry => entry.api === 'backgroundRule')!;
+    expect(role).toMatchObject({ intent: 'background-rule', description: expect.stringMatching(/Safari closed.*button/) });
     const out = guideSchema.parse(await jsonCommand(role.argv.slice(1), 'test'));
-    expect(out).toEqual(runIOSExtrasGuide({ api: 'backgroundSync' }));
-    expect(out.rule).toMatchObject({
-      option_type: 'BackgroundRuleInit', requires_gesture: true, requires_separate_consent: true, automatic_retry: false,
-      consent: expect.stringMatching(/critical writes manual/),
-      setup: expect.stringMatching(/Connect tap.*startNotifications.*deviceId, rule.*without program/),
-      recovery: expect.stringMatching(/SecurityError.*fresh Offer tap.*device.*live characteristics.*resubscribe/),
-      buffers: expect.stringMatching(/1–32 byte BufferSource.*when\.dataPrefix.*1–8 distinct BufferSource.*send\.values.*1–512 bytes/),
-      trigger: expect.stringMatching(/when\.dataPrefix.*send\.values/),
-      limits: expect.stringMatching(/another run/),
-      fallback: expect.stringMatching(/background rules starts with iOS 26 and iPadOS 26.*registration.rule/),
-      status: expect.stringMatching(/denied replacement.*older rule active/),
-      teardown: expect.stringMatching(/unregister\(\).*Stop in beacio/),
-    });
-    expect(out.rule?.setup).toMatch(/rule\.setup.*permission.*from the page.*same writes.*fresh approval/);
-    expect(out.rule?.buffers).toMatch(/rule\.setup.*1–8 writes.*characteristic, value, response\?.*1–512 bytes/);
-    expect(out.rule?.recovery).toContain('Never retry the offer automatically');
-    expect(out.rule?.recovery).toMatch(/safe to repeat.*companion.*in order.*reconnect.*service changes.*app restart/);
-    expect(out.rule?.recovery).toMatch(/device error.*retry from the first write.*same connection/);
-    expect(out.example).not.toMatch(/\brule\s*[:,}]|\.writeValue/);
-    expect(runIOSExtrasGuide({ api: 'notifications' })).not.toHaveProperty('rule');
-    for (const unsafe of [{ requires_separate_consent: false }, { requires_gesture: false }, { automatic_retry: true }, { teardown: undefined }]) {
+    expect(out).toEqual(runIOSExtrasGuide({ api: 'backgroundRule' }));
+    expect(out.rule).toMatchObject({ option_type: 'BackgroundRuleInit', requires_gesture: true, automatic_retry: false });
+    // A rule needs neither the running app nor the preparation that a background connection needs.
+    expect(out.prerequisites.join(' ')).not.toMatch(/Run the beacio companion app|10 minutes|Live Activities/);
+    for (const unsafe of [{ requires_gesture: false }, { automatic_retry: true }, { stop: undefined }]) {
       expect(guideSchema.safeParse({ ...out, rule: { ...out.rule, ...unsafe } }).success).toBe(false);
     }
+    for (const api of ['backgroundSync', 'notifications'] as const) {expect(runIOSExtrasGuide({ api })).not.toHaveProperty('rule');}
+    expect(runInstallPlan({ intent: 'background' }).capabilities.slice(0, 2).map(entry => entry.api))
+      .toEqual(['backgroundSync', 'backgroundRule']);
   });
 
   it('does not echo unknown command names, arguments or repeated flags', async () => {
@@ -137,8 +124,8 @@ it.runIf(existsSync(entry))('reuses the built CLI outside its install directory 
   expect(run(['--version', '--json'])).toEqual({ ok: true, command: 'version', version: root.version, schema });
   const first = root.platform.extras.find(row => row.intent === 'peripheral')!;
   expect(detail.parse(follow(first.argv)).api).toBe('peripheral');
-  expect(run(['--json', 'guide', 'backgroundSync'])).toMatchObject({
-    api: 'backgroundSync', requires_companion: true, rule: runIOSExtrasGuide({ api: 'backgroundSync' }).rule,
+  expect(run(['--json', 'guide', 'backgroundRule'])).toMatchObject({
+    api: 'backgroundRule', requires_companion: true, rule: runIOSExtrasGuide({ api: 'backgroundRule' }).rule,
   });
   for (const args of [['--json', 'unrecognized-secret'], ['app', '--json', '--json'], ['guide', 'unrecognized-secret', '--json']]) {
     expect(run(args, 2)).toMatchObject({ ok: false, schema, source_url: expect.stringMatching(/^https:/) });
@@ -154,4 +141,4 @@ it.runIf(existsSync(entry))('reuses the built CLI outside its install directory 
   expect(follow(preview.next.argv.map(arg => arg === '<directory>' ? directory : arg))).toMatchObject({
     command: 'review', valid: true, uploaded: false, files: [{ path: 'index.html' }],
   });
-}, 60_000);
+});

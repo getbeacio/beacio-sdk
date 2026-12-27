@@ -43,9 +43,9 @@ Use a guided install banner only on a public route with a shareable URL. On acti
 | `useNotifications(device, service, characteristic)` | Characteristic notifications | `subscribe`, `unsubscribe`, `value`, `history`, `error` |
 | `useCharacteristic(device, service, characteristic)` | Read/write a single characteristic | `read`, `write`, `value`, `error` |
 | `useConnection(options)` | Single-device selection and connection | `device`, `connect`, `disconnect`, `status`, `isConnected`, `error` |
-| `useBackgroundSync()` | Background connection, local alerts and beacon scans | `list`, `requestPermission`, `requestBackgroundConnection`, `registerCharacteristicNotifications`, `registerBeaconScanning` |
+| `useBackgroundSync()` | Background connection, rules, local alerts, beacon scans and timed writes while hidden | `registrations`, `list`, `unregister`, `requestPermission`, `requestBackgroundConnection`, `registerCharacteristicNotifications`, `registerBeaconScanning`, `declareProgram`, `error` |
 
-Check `error` after a failed request. Before adding persistent work, review active registrations. Retain the handle ID and purpose locally and offer Stop with the owned handle's `unregister()`. The history time recorded by `useNotifications` is callback time. For delayed data see [the live example](https://beacio.com/examples-md/heart-rate.md).
+Check `error` after a failed request. For background calls show `error.message`. Offer a rule in the same tap as Connect: copy the [lamp example](README.md#usebackgroundsync). beacio asks the person, so the page needs no consent step of its own. The person stops an approved rule in beacio. Stop other registrations with the hook's `unregister(id)`. `declareProgram` has no handle: set `stop` limits, and disconnect the device to end it early. The history time recorded by `useNotifications` is callback time. For delayed data see [the live example](https://beacio.com/examples-md/heart-rate.md).
 
 ## Pre-built components
 - `<DeviceScanner />` — device discovery UI
@@ -54,4 +54,4 @@ Check `error` after a failed request. Before adding persistent work, review acti
 
 ## Device behavior
 
-Leave a working native React app intact. [SDK-free React example](https://beacio.com/docs-md/quickstart-react.md). Check `window.beacioIOS` if the app benefits from [background connections, alerts, timed programs or peripheral mode](https://beacio.com/docs-md/premium.md). Confirm actuator writes per session and device and critical writes individually. Keep device data local.
+Leave a working native React app intact. [SDK-free React example](https://beacio.com/docs-md/quickstart-react.md). Check `window.beacioIOS` if the app benefits from [background connections, rules, alerts, timed programs or peripheral mode](https://beacio.com/docs-md/premium.md). Confirm actuator writes per session and device and critical writes individually. Keep device data local.

@@ -133,7 +133,10 @@ export interface QueueOverflowEvent {
  *
  * Each field is `undefined` only if the native bridge omitted it from the
  * signal (a forward-compat guard). A gap after a long lock supplies none of the
- * counts (all `undefined`); an overflow of beacio's own queue supplies all four.
+ * counts (all `undefined`); an overflow of beacio's own queue supplies all five
+ * fields below (`lostCount`, `evictedCount`, `queueCapacity`, `seq`, and
+ * `timestamp`). `lostCount` is the count to read. After a return from the
+ * background it can include values that still arrive.
  *
  * @see {@link BeacioDevice.onCharacteristicOverflow}
  */

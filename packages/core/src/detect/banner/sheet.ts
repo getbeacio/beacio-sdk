@@ -8,7 +8,7 @@ import { resolveOnboardingUrl } from './navigation';
 import { resolveStrings } from '../i18n';
 // The default accent lives in a zero-DOM leaf the error presenter shares.
 import { DEFAULT_ACCENT } from '../accent';
-import { safeLogoUrl, esc, fill } from './content';
+import { createRoot, esc, fill, fillHtml, isolate, safeLogoUrl } from './content';
 import {
   buildOpenInSafariUrl,
   getReturnContext,
@@ -81,7 +81,7 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
   // affiliated with the device maker" microcopy).
   const accent = options.accentColor ?? DEFAULT_ACCENT;
   const logoUrl = safeLogoUrl(options.brandLogoUrl);
-  const deviceName = options.deviceName ?? '';
+  const names = { operator: isolate(operatorName, t), device: isolate(options.deviceName ?? '', t) };
   const themed = Boolean(options.accentColor || logoUrl || options.deviceName);
   const privacyBody = options.privacyBody ?? t.privacyBody;
 
@@ -128,12 +128,13 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
         // That address is a single unbreakable token under the default
         // `overflow-wrap: normal`, and #bc-s declares only overflow-y (so overflow-x
         // computes to auto): the `#bc-open-safari-fallback` rule in the <style> block
-        // below therefore carries overflow-wrap/word-break, or a realistic integrator URL
+        // below therefore carries overflow-wrap, or a realistic integrator URL
         // scrolls the sheet sideways off a narrow viewport and the recovery is
-        // unreadable. That rule ships WITHOUT an explanatory CSS comment on purpose —
-        // comments inside this template literal are shipped bytes (TypeScript comments
-        // like this one are not), and the browser-auto gzip tripwire rejects comment
-        // bytes in the build.
+        // unreadable. The <bdi> is an inline block, so an address that fits a line of its
+        // own moves there whole and only a longer one is broken. Those rules ship WITHOUT an
+        // explanatory CSS comment on purpose — comments inside this template literal are
+        // shipped bytes (TypeScript comments like this one are not), and the browser-auto
+        // gzip tripwire rejects comment bytes in the build.
         const pageUrl = window.location.href;
         const openInSafariUrl = buildOpenInSafariUrl(pageUrl);
         const openInSafariCta =
@@ -142,7 +143,13 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
             : `<a class="bc-btn" id="bc-open-safari" href="${esc(openInSafariUrl)}">${esc(t.openInSafari)}</a>`;
         return (
           openInSafariCta +
-          `<p class="bc-cb" id="bc-open-safari-fallback">${esc(t.openInSafariFallback)} ${esc(pageUrl)}</p>`
+          // <bdi> and not isolate(): the person copies this address, and a selection takes the
+          // characters around it with it.
+          `<p class="bc-cb" id="bc-open-safari-fallback">${fillHtml(
+            t.openInSafariFallback,
+            '{address}',
+            `<bdi dir="ltr">${esc(pageUrl)}</bdi>`,
+          )}</p>`
         );
       }
       case 'installed-inactive':
@@ -177,13 +184,18 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
 
   const returnHtml = roundTrip
     ? `<a class="bc-stuck bc-ret" id="bc-return" href="${esc(getReturnContext().returnLink)}">${esc(
-        fill(t.returnCta, operatorName),
+        fill(t.returnCta, names),
       )}</a><p class="bc-cb" id="bc-cb"></p>`
     : '';
 
-  const overlay = document.createElement('div');
-  overlay.id = 'beacio-banner';
-  overlay.dataset.beacioState = sheetState;
+  // The link stands where the pack puts it: the text around the slot is escaped, the link is not.
+  const howHtml = fillHtml(
+    t.howBody,
+    '{guide}',
+    `<a href="${esc(setupUrl)}" target="_blank" rel="noopener">${esc(t.howLink)}</a>`,
+    '{guide}.',
+  );
+
   // CSS notes live here, not inside the template: the <style> text is string data,
   // so a CSS comment would ship verbatim in every bundle and land in the localized
   // DOM (bundle-size-budget.test.ts rejects comment bytes in the build).
@@ -207,7 +219,7 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
   //   resting one for any accent (light: white on #006edb 4.94:1; dark: #1c1c1e on
   //   #0a84ff 4.66:1). The old opacity:.7 measured 2.98:1 / 2.91:1.
   
-  overlay.innerHTML = `
+  const overlay = createRoot('beacio-banner', t, `
 <style>
 #bc-s{--bc-accent:${esc(accent)}}
 #beacio-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:flex-end;
@@ -216,9 +228,8 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
   animation:bc-fi .25s ease-out}
 @keyframes bc-fi{from{opacity:0}to{opacity:1}}
 @keyframes bc-su{from{transform:translateY(100%)}to{transform:translateY(0)}}
-#bc-s{background:#fff;border-radius:16px 16px 0 0;padding:12px 20px 28px;max-width:420px;
-  width:100%;animation:bc-su .3s ease-out;max-height:90vh;overflow-y:auto;
-  -webkit-overflow-scrolling:touch}
+#bc-s{background:#fff;border-radius:16px 16px 0 0;padding:12px 20px 28px;box-sizing:border-box;max-width:460px;
+  width:100%;text-align:start;animation:bc-su .3s ease-out;max-height:90%;overflow-y:auto}
 [id=bc-s] *{box-sizing:border-box;margin:0;padding:0}
 .bc-h{width:36px;height:5px;border-radius:3px;background:#d1d1d6;margin:0 auto 10px}
 .bc-hdr{display:flex;align-items:center;gap:10px;margin-bottom:8px}
@@ -227,26 +238,28 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
 .bc-ic svg{width:20px;height:20px;fill:#fff}
 .bc-ic img{width:100%;height:100%;object-fit:contain}
 .bc-tt{font-size:16px;font-weight:600;color:#000}
+.bc-tt,.bc-step-l,.bc-stuck,.bc-reload,.bc-cb,.bc-noaff,.bc-det summary{text-wrap:balance}
 .bc-bd{font-size:13px;line-height:1.35;color:#636366;margin-bottom:12px}
 .bc-steps{list-style:none;margin:0 0 14px;padding:0;counter-reset:bc-step}
-.bc-step{position:relative;padding:0 0 8px 28px;font-size:13px;line-height:1.35}
-.bc-step::before{counter-increment:bc-step;content:counter(bc-step);position:absolute;left:0;top:0;
-  width:18px;height:18px;border-radius:50%;background:var(--bc-accent);color:#fff;font-size:11px;
-  font-weight:600;display:flex;align-items:center;justify-content:center}
-.bc-step-l{display:block;font-weight:600;color:#1c1c1e}
-.bc-step-w{display:block;color:#636366;margin-top:1px;font-size:12px}
+.bc-step{display:grid;grid-template-columns:28px 1fr;align-items:baseline;padding:0 0 8px;font-size:13px;line-height:1.35}
+.bc-step::before{counter-increment:bc-step;content:counter(bc-step);width:18px;height:18px;
+  border-radius:50%;background:var(--bc-accent);color:#fff;font-size:11px;font-weight:600;display:flex;
+  align-items:center;justify-content:center}
+.bc-step-l{font-weight:600;color:#1c1c1e}
+.bc-step-w{grid-column:2;color:#636366;margin-top:1px;font-size:12px}
 .bc-btn{display:block;width:100%;padding:12px;background:var(--bc-accent);color:#fff;border:none;
   border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;text-align:center;
   text-decoration:none;-webkit-tap-highlight-color:transparent}
 .bc-btn:active{box-shadow:inset 0 0 0 9em #0002}
 .bc-cb{font-size:11px;color:#636366;text-align:center;margin-top:6px}
-#bc-open-safari-fallback{overflow-wrap:anywhere;word-break:break-all;text-align:left}
+#bc-open-safari-fallback{overflow-wrap:anywhere;text-align:start}
+#bc-open-safari-fallback bdi{display:inline-block;max-width:100%}
 .bc-privacy{font-size:12px;color:#636366;line-height:1.4;margin-top:12px}
 .bc-noaff{font-size:11px;color:#636366;line-height:1.3;margin-top:6px;text-align:center}
 .bc-det{margin-top:10px}
-.bc-det summary{font-size:13px;color:var(--bc-accent);cursor:pointer;list-style:none;padding:2px 0}
-.bc-det summary::before{content:'\\25B8  '}
-.bc-det[open] summary::before{content:'\\25BE  '}
+.bc-det summary{font-size:13px;color:var(--bc-accent);cursor:pointer;list-style:none;padding:2px 0;display:flex;gap:4px}
+.bc-det summary::before{content:'\\25${t.dir === 'rtl' ? 'C2' : 'B8'}'}
+.bc-det[open] summary::before{content:'\\25BE'}
 .bc-det p{font-size:12px;color:#636366;line-height:1.4;padding:6px 0 2px}
 .bc-det a{color:var(--bc-accent)}
 .bc-stuck{display:block;font-size:12px;color:var(--bc-accent);text-align:center;margin-top:4px;
@@ -284,12 +297,12 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
     }</div>
     <div class="bc-tt">${esc(title)}</div>
   </div>
-  <div class="bc-bd">${esc(fill(body, operatorName, deviceName))}</div>
+  <div class="bc-bd">${esc(fill(body, names))}</div>
   <ol class="bc-steps">${stepsHtml}</ol>
   ${ctaHtml}
   ${returnHtml}
   <button class="bc-reload" id="bc-reload">${esc(t.reload)}</button>
-  <details class="bc-det"><summary>${esc(t.howSummary)}</summary><p>${esc(t.howBody)} <a href="${esc(setupUrl)}" target="_blank" rel="noopener">${esc(t.howLink)}</a>.</p></details>
+  <details class="bc-det"><summary>${esc(t.howSummary)}</summary><p>${howHtml}</p></details>
   ${
     themed
       ? // REQ-SDK-11 AC3: a VISIBLE privacy reassurance (the medical-market trust
@@ -297,15 +310,18 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
         // text appears once) — plus a no-affiliation microcopy line.
         // Device-agnostic, neutral install-path framing only (no
         // App-Store-approved/cleared/audited claims).
-        `<p class="bc-privacy" id="bc-privacy">${esc(t.privacySummary)} — ${esc(privacyBody)}</p>` +
-        `<p class="bc-noaff" id="bc-noaff">beacio is an independent Safari extension and is not affiliated with the device maker.</p>`
+        `<p class="bc-privacy" id="bc-privacy">${esc(
+          fill(t.privacyLine, { summary: t.privacySummary, body: privacyBody }),
+        )}</p>` +
+        `<p class="bc-noaff" id="bc-noaff">${esc(t.notAffiliated)}</p>`
       : `<details class="bc-det"><summary>${esc(t.privacySummary)}</summary><p>${esc(privacyBody)}</p></details>`
   }
   <a class="bc-stuck" id="bc-stuck" href="${esc(setupUrl)}" target="_blank" rel="noopener">${esc(t.stillStuck)}</a>
   <button class="bc-dis" id="bc-dismiss">${esc(t.dismiss)}</button>
   <button class="bc-dis bc-dont" id="bc-dont-show">${esc(t.dontShowAgain)}</button>
 </div>
-</div>`;
+</div>`);
+  overlay.dataset.beacioState = sheetState;
 
   // REQ-PRD-03 AC4: persist the originating page so the return link survives the
   // round trip, and (best-effort) copy it — but the link above is the primary,
@@ -319,7 +335,7 @@ export function showBottomSheet(options: BannerOptions): HTMLElement {
     {void saveReturnContext().then((copied) => {
       if (copied) {
         const hint = overlay.querySelector('#bc-cb');
-        if (hint) {hint.textContent = fill(t.clipboardHint, operatorName);}
+        if (hint) {hint.textContent = fill(t.clipboardHint, names);}
       }
     });}
 

@@ -31,7 +31,8 @@ export function printHelp() {
   Exit 0 on success or review, 1 on error findings or failure, 2 on invalid usage.
   Intents · ${INTENTS.join(', ')}
   Examples · ${PROFILES.join(', ')}
-  Try app custom for any BLE service. Use the curtain simulator before a real device.
+  Use app custom to find a device and list its characteristics. For live values start from app heart-rate,
+  also for your own board. Use the curtain simulator before a real device.
   Start with check for an existing app. Review changes with migrate --dry-run.
   Open the app over HTTPS in Safari and allow beacio on the site.
   `);

@@ -8,7 +8,7 @@ This entry follows [web-bluetooth-device-app](https://beacio.com/docs#build-with
 
 # Build a Bluetooth LE web app
 
-Safari has no built-in Web Bluetooth. The **beacio Safari extension** supplies `navigator.bluetooth` on HTTPS for iPhone and iPad. A site can use the same GATT code in supporting browsers such as Chrome on Android. No SDK, MCP server or specific framework is required.
+Safari has no built-in Web Bluetooth. The **beacio Safari extension** supplies `navigator.bluetooth` on HTTPS for iPhone and iPad, and for foreground Web Bluetooth in Safari on a Mac running macOS 26.0 or later (Apple silicon). Background connections and rules, alerts, background beacon scans, timed writes and peripheral mode are iPhone and iPad only, not macOS. A site can use the same GATT code in supporting browsers such as Chrome on Android. No SDK, MCP server or specific framework is required.
 
 Infer who connects to whom and what should keep working while the screen is locked. Choose the most useful option below, explain it in the user's terms and keep their design and protocol. Ask only for a missing fact that blocks the next real action.
 
@@ -19,12 +19,12 @@ Infer who connects to whom and what should keep working while the screen is lock
 | Stay connected when locked | `window.beacioIOS.backgroundSync.requestBackgroundConnection` |
 | Alert on a reading or a nearby beacon | `registerCharacteristicNotifications` or `registerBeaconScanning` on that manager |
 | Run a bounded sequence while hidden | `declareProgram` on that manager or a longer companion program |
-| Reply to a matching GATT notification | Offer a [background rule](skills/web-bluetooth-device-app/references/api-reference.md#reply-to-a-gatt-notification) for a separately approved, noncritical action |
+| Answer a device, such as a button, with Safari closed | Offer a [background rule](skills/web-bluetooth-device-app/references/api-reference.md#reply-to-a-gatt-notification) in the same tap as Connect. beacio itself asks the person. |
 | Let another device connect to the phone | `window.beacioIOS.peripheral` with a custom service, no chooser |
 
 When delivery is undecided, [compare ways to use Bluetooth on iPhone](https://beacio.com/docs-md/ways-to-use-web-bluetooth-on-iphone.md). Start with the existing app and where its users open it.
 
-For background features or peripheral mode, read [iOS extras](skills/web-bluetooth-device-app/references/api-reference.md) before implementation. Check the specific method, website pass and companion requirements. A missing extra leaves standard BLE usable. Keep the requested device role intact.
+For background features or peripheral mode (iPhone and iPad only, not macOS), read [iOS extras](skills/web-bluetooth-device-app/references/api-reference.md) before implementation. Explicit background connections, companion programs and rules need iOS 26 or iPadOS 26. A missing extra leaves standard BLE usable. Keep the requested device role intact.
 
 ## Start a new app
 
@@ -34,9 +34,9 @@ For background features or peripheral mode, read [iOS extras](skills/web-bluetoo
 
 **Find the protocol** · Start with the model’s protocol guide or vendor SDK. Check open-source integrations and their licences before reuse. Try the [read-only finder](https://beacio.com/docs-md/identify-bluetooth-device.md), then inspect services locally with a phone BLE inspector. Ask for the user’s spec if needed. If authentication or encryption is required, pause writes until the supported flow works.
 
-**CLI availability** · Keep your CLI or MCP version (`beacio-mcp` → `beacio`) even if bundled examples use an older one. For a new setup, check `npx --yes --package=@beacio/mcp@2.2.4 beacio --help` and list commands with `npx --yes --package=@beacio/mcp@2.2.4 beacio --json`. Reuse the launcher through `beacio`.
+**CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
 
-If `beacio --help` in `@beacio/mcp` lists `--json`, use `beacio --json` for local command arguments and offline guides. For instance, `beacio guide peripheral --json` shows how to make the phone a GATT server. Check each requested role with `beacio check --intent <intent> --json`. A successful foreground connection alone cannot prove background or peripheral behavior.
+Use `beacio --json` for local command arguments and offline guides. For instance, `beacio guide peripheral --json` shows how to make the phone a GATT server. Check each requested role with `beacio check --intent <intent> --json`. A successful foreground connection alone cannot prove background or peripheral behavior.
 
 ## Integration Path B for an existing Web Bluetooth app
 
@@ -44,7 +44,7 @@ Try the working app in Safari first. It may need zero edits. Preserve existing f
 
 ## Keep users in control
 
-- **Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and approve persistent actions separately. Never automate firmware or bypass vendor authentication.
+- **Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and timed program. beacio asks before a rule. Never automate firmware or bypass vendor authentication.
 - Respect the [GATT blocklist](https://github.com/WebBluetoothCG/registries/blob/master/gatt_blocklist.txt). Never automate DFU.
 - Keep device data and health readings on the phone unless the user specifically authorizes sharing. Keep secrets out of static files. Omit analytics. Do not send source code, fingerprints or logs to a service for troubleshooting.
 - Exercise packet boundaries, cancellation, disconnect, denial and Stop with a simulated peer. Verify a reading, state change or peer interaction on real hardware before reporting a live result.

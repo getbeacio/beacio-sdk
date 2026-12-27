@@ -13,7 +13,7 @@ const dry = { type: 'flag', description: 'Report the proposed local changes with
 
 export const cliDescriptions = {
   app: {
-    description: 'Create a standalone page in an empty directory or one containing only project metadata. Use custom for any documented BLE service.',
+    description: 'Create a standalone page in an empty directory or one containing only project metadata. Use custom to find a device and list its characteristics. For live values start from heart-rate, also for your own board.',
     actions: {
       review: action('read', 'app', '<profile>', '--dry-run'),
       create: action('create', 'app', '<profile>'),

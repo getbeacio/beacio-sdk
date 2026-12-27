@@ -2,7 +2,8 @@ import { page } from './app-page.js';
 import { centralPage } from './central-page.js';
 import { beaconPeer } from './demo-peer.js';
 
-export { peripheralPage } from './peripheral-page.js';
+export { peripheralPage, peripheralReadPage } from './peripheral-page.js';
+export { backgroundRulePage } from './background-rule-page.js';
 
 const registrations = {
   backgroundSync: {
@@ -10,7 +11,7 @@ const registrations = {
     method: 'requestBackgroundConnection',
     label: 'Keep connected while hidden',
     stopLabel: 'Stop background connection',
-    info: 'Tabs on this site share one background connection. It can persist after closing Safari. Storage is limited to one hour and 16 MB per site. Gaps can occur. Whole-night coverage needs history on the band.',
+    info: 'Works on iOS 26 and later with Live Activities on for beacio. Tap within 10 minutes of leaving the beacio app. Tabs on this site share one background connection. It can persist after closing Safari. Storage is limited to one hour and 16 MB per site. Gaps can occur. Whole-night coverage needs history on the band.',
     call: `sync.requestBackgroundConnection({ deviceId: current.id })`,
   },
   notifications: {

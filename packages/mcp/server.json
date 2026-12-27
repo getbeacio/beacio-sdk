@@ -9,32 +9,16 @@
     "source": "github",
     "subfolder": "packages/mcp"
   },
-  "version": "2.2.5",
+  "version": "2.2.6",
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "@beacio/mcp",
-      "version": "2.2.5",
+      "identifier": "beacio-mcp",
+      "version": "2.2.6",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
-      },
-      "runtimeArguments": [
-        {
-          "type": "positional",
-          "value": "--yes"
-        },
-        {
-          "type": "positional",
-          "value": "--package"
-        }
-      ],
-      "packageArguments": [
-        {
-          "type": "positional",
-          "value": "beacio-mcp"
-        }
-      ]
+      }
     }
   ]
 }

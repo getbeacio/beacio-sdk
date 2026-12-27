@@ -3,6 +3,7 @@ import type { Problem } from '../errors.js';
 import { deviceProfiles } from '@beacio/core/devices';
 import { deviceRecord } from '../tools/device-library.js';
 import { PROFILES } from '../tools/example.js';
+import type { Profile } from '../tools/example.js';
 import { INTENTS, safariCapabilities } from '../tools/install-plan.js';
 import type { Intent } from '../tools/install-plan.js';
 import { safeSourcePath } from '../tools/patch-existing-app.js';
@@ -16,11 +17,16 @@ import { initialize, parseInitArgs } from './commands/init.js';
 import { applyMigration, planMigration } from './commands/migrate.js';
 import { action, cliDescriptions } from './descriptions.js';
 import type { CliCommand } from './descriptions.js';
+import { ProjectFileError } from './utils/framework-detect.js';
 import { publicOutput } from './utils/phone-review.js';
 
 export { cliDescriptions, type CliCommand } from './descriptions.js';
 
 const schema = 'beacio.cli.v1';
+/** What `beacio check` should look for in a page made from this profile. Every other page connects. */
+const profileIntents: Partial<Record<Profile, Intent>> = {
+  beacon: 'beacons', 'peripheral-chat': 'peripheral', 'background-rule': 'background-rule',
+};
 const check = cliDescriptions.check.actions.inspect;
 const issueLimit = cliDescriptions.check.maxFindings;
 
@@ -48,7 +54,7 @@ function appResult(args: ReadonlyArray<string>) {
   if (page.blocker !== undefined) {
     return failure('app', 'existing_project', projectNotice(page.blocker, true), 'beacio check --json');
   }
-  const intent: Intent = profile === 'beacon' ? 'beacons' : profile === 'peripheral-chat' ? 'peripheral' : 'connect';
+  const intent = profileIntents[profile] ?? 'connect';
   const next = dryRun ? { action: 'create', ...action('create', 'app', profile) }
     : page.simulationOnly ? { action: 'test_simulation', message: 'Test Cancel, then confirm one simulated action. This page sends no BLE commands.' }
     : { action: 'check', ...action('read', 'check', '--intent', intent) };
@@ -251,8 +257,10 @@ export async function cliResult(command: CliCommand, args: ReadonlyArray<string>
       case 'check': return checkResult(args);
       case 'migrate': return migrateResult(args);
     }
-  } catch {
+  } catch (error) {
     // Operating system errors can include absolute paths, file contents or arguments.
-    return failure(command, 'project_error', 'Could not complete the local operation. Inspect files and permissions before retrying.', 'beacio ' + command + ' --help --json');
+    const message = error instanceof ProjectFileError ? error.message
+      : 'Could not complete the local operation. Inspect files and permissions before retrying.';
+    return failure(command, 'project_error', message, 'beacio ' + command + ' --help --json');
   }
 }

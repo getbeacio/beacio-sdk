@@ -6,6 +6,7 @@ export function parseFlags(argv: Array<string> = process.argv): ParsedFlags {
   let readOnly = false;
   let localOnly = false;
   const experimentalTools: Array<string> = [];
+  let unknown = false;
 
   const args = argv.slice(2);
 
@@ -35,7 +36,12 @@ export function parseFlags(argv: Array<string> = process.argv): ParsedFlags {
         }
         i++;
       }
+    } else if (arg && arg !== 'beacio-mcp') { // Some launchers pass the server's own name or an empty argument.
+      unknown = true;
     }
+  }
+  if (unknown) {
+    console.error('[beacio-mcp] Ignored an unknown option. See beacio-mcp --help.');
   }
 
   return {

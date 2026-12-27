@@ -41,6 +41,6 @@ export const troubleshootTool: ToolDefinition<TroubleshootInput, TroubleshootOut
   name: 'beacio_troubleshoot',
   title: 'Beacio troubleshooting checklist',
   description:
-    'Return a diagnostic checklist plus the single most common fix for one of four Beacio failure modes (extension-not-detected, device-disconnects, gatt-operation-failed, notifications-not-firing).',
+    'Fix a Bluetooth web app in Safari. Return a diagnostic checklist plus the single most common fix for one of four failure modes (extension-not-detected, device-disconnects, gatt-operation-failed, notifications-not-firing).',
   run: runTroubleshoot,
 };

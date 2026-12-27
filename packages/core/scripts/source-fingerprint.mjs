@@ -12,9 +12,10 @@
 // adjudicate generated artifacts when src has moved past the recorded build.
 //
 // HONEST LIMITS (recorded, not hidden): the fingerprint covers packages/core/src/**, the
-// FINGERPRINT_CONFIG_FILES entries (the three tsdown configs, and tsconfig.build.json, the
-// tsconfig all three name today) and every file the `extends` chain of a .json entry reaches
-// (fingerprintConfigFiles; today packages/core/tsconfig.json and packages/tsconfig.base.json).
+// FINGERPRINT_CONFIG_FILES entries (the three tsdown configs, scripts/language-packs.mjs, which two
+// of them import, and tsconfig.build.json, the tsconfig all three name today) and every file the
+// `extends` chain of a .json entry reaches (fingerprintConfigFiles; today
+// packages/core/tsconfig.json and packages/tsconfig.base.json).
 // Only `extends` is followed, and only from the .json entries: a tsdown config is hashed as
 // bytes and never evaluated, so a tsconfig a tsdown config names is read only when it is a
 // FINGERPRINT_CONFIG_FILES entry or on such an entry's chain. Arm 3 of
@@ -51,14 +52,15 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 /**
- * The build-input files, beyond src/**, named by hand: the three tsdown configs and
- * tsconfig.build.json. fingerprintConfigFiles adds every file the `extends` chain of a .json
- * entry reaches.
+ * The build-input files, beyond src/**, named by hand: the three tsdown configs, the language pack
+ * helper they import, and tsconfig.build.json. fingerprintConfigFiles adds every file the
+ * `extends` chain of a .json entry reaches.
  */
 const FINGERPRINT_CONFIG_FILES = Object.freeze([
   'tsdown.config.ts',
   'tsdown.browser.config.ts',
   'tsdown.browser-auto.config.ts',
+  'scripts/language-packs.mjs',
   'tsconfig.build.json',
 ]);
 

@@ -1,8 +1,9 @@
 import {
-  isArrayExpression, isIdentifier, isNewExpression, isObjectExpression, isObjectProperty, isStringLiteral,
+  isArrayExpression, isCallExpression, isIdentifier, isMemberExpression, isNewExpression, isObjectExpression,
+  isObjectProperty, isOptionalCallExpression, isOptionalMemberExpression, isStringLiteral,
   isTSAsExpression, isTSNonNullExpression, isTSSatisfiesExpression, isVariableDeclaration, isVariableDeclarator,
 } from '@babel/types';
-import type { Node } from '@babel/types';
+import type { Identifier, Node } from '@babel/types';
 import excluded from '../data/excluded-services.json' with { type: 'json' };
 import { gattLiteral, memberName, unresolvedService } from './grants.js';
 import { receiver } from './write-check.js';
@@ -20,7 +21,8 @@ function unwrap(value: Value): Value {
   return value;
 }
 
-function literal(script: Script, node: Value): Value {
+/** The value a `const` was declared with, or the node itself. Reassigned and shadowed names stay names. */
+function literal(script: Pick<Script, 'stable' | 'parents'>, node: Value): Value {
   const value = unwrap(node);
   const id = script.stable(value);
   const decl = id && script.parents.get(id);
@@ -28,6 +30,49 @@ function literal(script: Script, node: Value): Value {
     return unwrap(decl.init);
   }
   return value;
+}
+
+/** A name that is only written down: `{ name: … }` or `other.name`. */
+function label(node: Node, parent: Node | undefined) {
+  if (isObjectProperty(parent)) {return !parent.computed && parent.key === node;}
+  return (isMemberExpression(parent) || isOptionalMemberExpression(parent)) && !parent.computed && parent.property === node;
+}
+
+/** Whether a value ends, through plain objects and lists, in the options of a requestDevice() call. */
+function reachesChooser(node: Node, parents: Map<Node, Node>) {
+  let value = node;
+  for (let parent = parents.get(value); parent; parent = parents.get(value)) {
+    if (isCallExpression(parent) || isOptionalCallExpression(parent)) {
+      return parent.callee !== value && memberName(parent.callee) === 'requestDevice';
+    }
+    const plain = isObjectExpression(parent) || isArrayExpression(parent) || isTSAsExpression(parent)
+      || isTSSatisfiesExpression(parent) || (isObjectProperty(parent) && parent.value === value);
+    if (!plain) {return false;}
+    value = parent;
+  }
+  return false;
+}
+
+/** Like `literal`, for a claim that something is missing. A list is followed only if its name is used nowhere but in
+ *  the options of a chooser: `services.push(id)`, `extend(services)` or `state = { services }` can change it. */
+export function constants(script: Pick<Script, 'nodes' | 'parents' | 'resolve' | 'stable'>) {
+  const lists = new Map<Identifier, boolean>();
+  function unchanged(id: Identifier) {
+    let fixed = lists.get(id);
+    if (fixed === undefined) {
+      fixed = script.nodes.every(node => {
+        if (!isIdentifier(node, { name: id.name }) || node === id || script.resolve(node) !== id) {return true;}
+        return label(node, script.parents.get(node)) || reachesChooser(node, script.parents);
+      });
+      lists.set(id, fixed);
+    }
+    return fixed;
+  }
+  return (node: Value): Value => {
+    const value = literal(script, node);
+    const id = isArrayExpression(value) ? script.stable(unwrap(node)) : undefined;
+    return id && !unchanged(id) ? node : value;
+  };
 }
 
 function key(prop: Node) {

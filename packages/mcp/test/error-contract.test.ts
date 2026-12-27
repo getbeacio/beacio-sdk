@@ -47,6 +47,9 @@ it.runIf(existsSync(bin))('advertises typed outcomes and returns sanitized error
       ['beacio_report_draft', { message: privateValue }, 'invalid_arguments'],
       ['beacio_spec_citation', { method: privateValue }, 'unsupported_method'],
       ['beacio_prepare_registration_request', { origin: 'https://example.com/?' + privateValue }, 'invalid_origin'],
+      // Outside the project, and a folder that does not exist.
+      ['beacio_dev_list_structure', { rootPath: '..' }, 'invalid_arguments'],
+      ['beacio_dev_list_structure', { rootPath: privateValue }, 'invalid_arguments'],
     ];
     for (const [name, args, code] of invalid) {
       const result = await client.callTool({ name, arguments: args });
@@ -62,4 +65,4 @@ it.runIf(existsSync(bin))('advertises typed outcomes and returns sanitized error
     expect(corrected.isError).toBeFalsy();
     expect(corrected.structuredContent).toHaveProperty('html');
   } finally {await client.close();}
-}, 25_000);
+});

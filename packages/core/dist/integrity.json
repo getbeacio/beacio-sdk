@@ -1,18 +1,234 @@
 {
-  "version": "2.2.5",
+  "version": "2.2.6",
   "sourceFingerprint": {
     "algo": "sha384",
-    "inputs": "src/** + tsdown.config.ts + tsdown.browser.config.ts + tsdown.browser-auto.config.ts + tsconfig.build.json + tsconfig.json + ../tsconfig.base.json",
-    "digest": "wRwTFs+kfRPjdIbocL9EZdVki3zxCkIraQk4lrykZCv51GAUEreBALNh9sasNZ0N"
+    "inputs": "src/** + tsdown.config.ts + tsdown.browser.config.ts + tsdown.browser-auto.config.ts + scripts/language-packs.mjs + tsconfig.build.json + tsconfig.json + ../tsconfig.base.json",
+    "digest": "wXj1wnNOiwHUJJFQgN8wxdMvh1yWmKX/Fp/gAdRfADg2eF1jEIbwJHuM2w3NrTEP"
   },
   "entries": {
     "auto.mjs": {
-      "sha384": "bxVgJqsJ3u8rWKTQmDEnIrgHP1DgN5EjpKfD8Tuw/4C5bvPtVXzlFlgfdP1dllBM",
-      "size": 6862
+      "sha384": "xH91C3xxztSl8GfaQCdJQXeL/G/lnKNQhQRF/1dFZvfKyx5MmG508jjNQfmTLimT",
+      "size": 6930
     },
     "browser-auto.global.js": {
-      "sha384": "I10rf1MXEW+jeeXNsE2Ty4g8Gh6q0tbabSMM3mspMXNvC7dBJX0VaS57na0eNtdc",
-      "size": 61740
+      "sha384": "6v+vk+1VLdGgSN7aC1i5NJGOjGMG+Z5+ioLTdWkJjdLpvS5YEFNR85k1mD3iKgsA",
+      "size": 62096
+    },
+    "browser-auto.ar.global.js": {
+      "sha384": "xzfLc3UymAOJI7lTOpJzgQAUJmUYFKuMRbMcIcx70d5kpEeofvyYbUtnEW56phut",
+      "size": 64048
+    },
+    "browser-auto.bg.global.js": {
+      "sha384": "YDmWqdCN/wKuIVgpH/s/ZwkBmQV4X4w4+70n9dDWrlNOJJ3zP/oQ9H6mTnOiczEp",
+      "size": 65540
+    },
+    "browser-auto.bn.global.js": {
+      "sha384": "Hv21ruATZnZ1Ph+7IkdkF98Y6/v3zj9QEOq5kdHEuajuNERzOOmB9Cmb50iUn1ZE",
+      "size": 68258
+    },
+    "browser-auto.ca.global.js": {
+      "sha384": "Boe8UQGr6V2ytZljXKO4rn6GWS1/sth9u6vXtf+KlJsgJ4RO74TYr/5Cyd+aEwrh",
+      "size": 62159
+    },
+    "browser-auto.cs.global.js": {
+      "sha384": "2w99wZNNwFXSsRHYLIeHd78lJS66YgbRokf2eYZ93RpE2kLnAnUBJ4RQ5Bixo4Cr",
+      "size": 62013
+    },
+    "browser-auto.da.global.js": {
+      "sha384": "DIUf34k33+Dn7TbjxuwVXWaVPw0SflLHxUORWsiD6xGUeyxvxNu0dH4JaeORX4sn",
+      "size": 61417
+    },
+    "browser-auto.de.global.js": {
+      "sha384": "8PdHJC6vzib8IjhOzNMDALw+H0ma3xTHIILN4Xg/45x0u5wVaahMt8niukHi/P2i",
+      "size": 61975
+    },
+    "browser-auto.el.global.js": {
+      "sha384": "v8IdfqIQAeyFolAtZRZpzTRrwA8Lq3SKZm7i1S122sNVcdlG3lM6XwQbP2dAReyr",
+      "size": 66757
+    },
+    "browser-auto.en-AU.global.js": {
+      "sha384": "slU7gD+zlTRv8P24lEE+4aY5xV1bVLp2CmFf6YQNePE6oui7M6mrjk5VIPn771Yj",
+      "size": 60660
+    },
+    "browser-auto.en-GB.global.js": {
+      "sha384": "Ikbq5xtzQb7DOGXZnseIkea6ykN5I934vRvF8PGhiak3mqlOun4QDCK1gRcQ95Vn",
+      "size": 60654
+    },
+    "browser-auto.en-IN.global.js": {
+      "sha384": "HbLPq5q9Bqzw1eN2aIwo6rXTmlCJBypbVFse1raFp6MbY3p7uG0D6UxW1h+VdJOH",
+      "size": 60654
+    },
+    "browser-auto.es.global.js": {
+      "sha384": "DUFvAM1nKWjTBsV1NtbRoMj2ffTalUt74Q7l43l3GpGehSyzVHLdAIkFVUbMtLwA",
+      "size": 61834
+    },
+    "browser-auto.es-419.global.js": {
+      "sha384": "izLjSdvvRWC5KMpgjMxLJhHYLcMGcQ5pEMi4SZQvkQH6GyQcOOsZUNDI28EMiigr",
+      "size": 61762
+    },
+    "browser-auto.es-US.global.js": {
+      "sha384": "f/pxj6G8cbXPcMztdckltIcEHKpYw+EHOJByfUq8oyBbQpFdZCWIhYOqrHG4Qeei",
+      "size": 61760
+    },
+    "browser-auto.fi.global.js": {
+      "sha384": "jny4rHg9BWyACHB8vpUF+/sxaekIjGPV1Fo7EtBxbAUJS30QJcHIvWI/MQxsOXzo",
+      "size": 61572
+    },
+    "browser-auto.fr.global.js": {
+      "sha384": "hLEzy9J/n5KmCX2q3Imil8Fm5MxA8/S/GjmqSDdV1SNSsWZrzLObIi2CsBK4ax+y",
+      "size": 62175
+    },
+    "browser-auto.fr-CA.global.js": {
+      "sha384": "1pmKKND8HPKft2dup3o9JxB3Sa6Ksp1nsDFjOsjTe9Bsj3Dv3Lf9Nt+ii/PCRHbt",
+      "size": 62184
+    },
+    "browser-auto.gu.global.js": {
+      "sha384": "mEI1MkQvSHv6kyhdTXgtSyvlA8IEgjz5yQbhTHPnt4mu9cDqR3LQ9Kve49P+aBu3",
+      "size": 67789
+    },
+    "browser-auto.he.global.js": {
+      "sha384": "5WZDKgLDED28aTL5XKaX3/k94bhCs67twt7/a6PUrdD744srTr3kwDl1E8H95niN",
+      "size": 62928
+    },
+    "browser-auto.hi.global.js": {
+      "sha384": "zlRDmKxpam59/wFLhn+KMpVnoEBU2Imgw7MhXR4nzlRUYueXwt2lEXXzzgQy75tz",
+      "size": 68220
+    },
+    "browser-auto.hr.global.js": {
+      "sha384": "E/xM+STvjupSuJuEyhxXWkZ4TDahx2AweGD2H+JR+HYUTb2fF+VIo43czNMOuG1m",
+      "size": 61657
+    },
+    "browser-auto.hu.global.js": {
+      "sha384": "1LdSRL1K2NZyQFVZSTBKONPzk9w+w0lcMf1Pqwsqw8oev1L0iXEfK3XafZYk4xZl",
+      "size": 62445
+    },
+    "browser-auto.id.global.js": {
+      "sha384": "WpCHtIdikrKi6GgsU7QT2Ut34+gCaVBtkW6a3PpLtz5ELkH7pE3AoQhnU+ObaakF",
+      "size": 61359
+    },
+    "browser-auto.it.global.js": {
+      "sha384": "5dgxT/QBG6RiT4RW3pY/ccyyWZhJnELOnNXlxVE01i83Uexun/H/pIjKAuxPQRPG",
+      "size": 61822
+    },
+    "browser-auto.ja.global.js": {
+      "sha384": "R+Y+233XzTEidbeipY6M4gkKiS6xVvgtO8/JmRze356c/zsJs8bHAXQXhxSt0YSM",
+      "size": 63793
+    },
+    "browser-auto.kk.global.js": {
+      "sha384": "XehKBCtfI2BWQNCa3c2sF7rec4vpp2sO72ZVXb0hb1YiMefT6XotD6fGevyHsqHd",
+      "size": 65936
+    },
+    "browser-auto.kn.global.js": {
+      "sha384": "MWBYHib6Q7CWhh+SxGdintxp7tW1iSQTZzY7RbJFhBh3yha7VzcLEAnnlkaLYNq8",
+      "size": 70011
+    },
+    "browser-auto.ko.global.js": {
+      "sha384": "drDhYiGY6hKkqIeZ2TNTCx1HM5P9U7tK9xLOvQoMqqpHVqxCB8c9YCPalte9AKfK",
+      "size": 62704
+    },
+    "browser-auto.lt.global.js": {
+      "sha384": "J1xRsdQX9tVkSi3IEwTeqjHzGZ1FcRkzNVJdJCHPyzN8Oj5O2W52Nref//AzcdAb",
+      "size": 62383
+    },
+    "browser-auto.ml.global.js": {
+      "sha384": "chB2M6J22yylmknJUCRyPJHtFHxrm2zgm96kVzwa0zvBF1UGArZiHuEwPasD5StH",
+      "size": 70625
+    },
+    "browser-auto.mr.global.js": {
+      "sha384": "DFsQLfjFX5W3vxAOGCnJ0OD727BEvLbhqrubM4Hf4gaOWDJtYwGGUhjGG6BMbeoo",
+      "size": 68814
+    },
+    "browser-auto.ms.global.js": {
+      "sha384": "AcyM05Lfoe/Yrb/bwjJMeDPg/A/cdFhIBeVApMBSwONhi4htKXfjkTNvc2WOMWuz",
+      "size": 61759
+    },
+    "browser-auto.nb.global.js": {
+      "sha384": "n0+Ogf/KvPSFJ6x9qB/EsXZ1h3xpxubG4xWqjuoeax8UJXscK8Niw1XC6ccg+Bit",
+      "size": 61092
+    },
+    "browser-auto.nl.global.js": {
+      "sha384": "z3OuBLjavZzjg8zXwymXgC4W0k1B8bDrx8BO7dWeeWXsrccaSorfCsXHlU6BpwVz",
+      "size": 61706
+    },
+    "browser-auto.or.global.js": {
+      "sha384": "SfmoRhgOKxC8Zphgy0XAiyUOOop/l8WOINfHa/oUP01GD2HCGGO6/kyOUBq6CLi8",
+      "size": 70019
+    },
+    "browser-auto.pa.global.js": {
+      "sha384": "oFeGBsKD5LERUGH53LXyUnPnkf9P6epcwN5VCU8MpxS5wdUOvZUXLqT8fbCC8Vqe",
+      "size": 68589
+    },
+    "browser-auto.pl.global.js": {
+      "sha384": "AGSv7MlODTotL+uCE+ZXvwYKbspDPKeOX1/Uky5URASTUDBT58ffHfpd1gwM+wHw",
+      "size": 62141
+    },
+    "browser-auto.pt-BR.global.js": {
+      "sha384": "W2j++QDS2g6sg7ji5TKIO3XcVj6zzTySmJZdprIs+Lea3AW0iXbaHKoo/IaFR29l",
+      "size": 61742
+    },
+    "browser-auto.pt-PT.global.js": {
+      "sha384": "3oqFCQkiS4xn1KZ9OdO/D7bMDN7kvthBB6H5+saDEEHNys9ZV4gMCnL1F2dJFxgt",
+      "size": 62064
+    },
+    "browser-auto.ro.global.js": {
+      "sha384": "/cBIjOFKsuAEeS1SfMJdU+c5okmf+AK4J6pw2n4wwwMJ0j57AoTvI/do1qK4n6jb",
+      "size": 62196
+    },
+    "browser-auto.ru.global.js": {
+      "sha384": "vHt5ZX/ks43YnNYN2254AA6MYKA7Ghzfa0ks7XXhfKkMDR9jfojW1v+HZtIDcSXZ",
+      "size": 66352
+    },
+    "browser-auto.sk.global.js": {
+      "sha384": "tnpPPxTsARLCz2zjF3Nlp0f63DvvmTgWNEgw4DloziQgd+iw7zUnHgZhHXPlJdLS",
+      "size": 62038
+    },
+    "browser-auto.sl.global.js": {
+      "sha384": "YGwD3x/hgi60r2IdrXaThbDhcQo57HO+BhC9xloB3mHWpyzHolDs2Chi5HbzZKkl",
+      "size": 61732
+    },
+    "browser-auto.sv.global.js": {
+      "sha384": "7oWie/ZRwSZJoeW1vNuYjpu2tGXwQ56RcCxsGH9NmJyTZdt339RTb3etLazx2ptl",
+      "size": 61421
+    },
+    "browser-auto.ta.global.js": {
+      "sha384": "Q0nHQyGo+x4AzzBCpXwT7+tPpV5onISvbIDd4EN/avS84MaSIkj3NEPApk3z/mUe",
+      "size": 70817
+    },
+    "browser-auto.te.global.js": {
+      "sha384": "xYrLIawDI/HYKY7roIiafH2lCkZDAYHgKfWMYVl7OutwGXIwB4lfqMR3tr1H8Ovt",
+      "size": 69834
+    },
+    "browser-auto.th.global.js": {
+      "sha384": "ykdfWtpFOGgWb6D4fznXV8g9tnt+r0T1NCO18FrRANusLpyTcEWygKLbsZ7GnA97",
+      "size": 69062
+    },
+    "browser-auto.tr.global.js": {
+      "sha384": "eKL13hJ/4X6h3y8NUTkI5re8E/k92lF6SHbofKeXkcYeGZhP/45YJMzj7ZHDyzCb",
+      "size": 61976
+    },
+    "browser-auto.uk.global.js": {
+      "sha384": "oOOxIL26+4VX/Eg9GQnvWGiOexU3kTJNVhxLKXv6T2omWZLH6xfL9tQ3AdjcP1Ag",
+      "size": 65381
+    },
+    "browser-auto.ur.global.js": {
+      "sha384": "ydEmpCKplsUc2bhZ5gf5GOPBkED4fsgqbQH+9c1vBIb+mz/bSbhaz38z/aVdS9Zl",
+      "size": 64958
+    },
+    "browser-auto.vi.global.js": {
+      "sha384": "sRhNrb7+2U/v55AB3CZZ6IwhvIxMBBSoSfbfGlTxqttjtF2hDb9alyYwF+WqGoCQ",
+      "size": 63092
+    },
+    "browser-auto.zh-HK.global.js": {
+      "sha384": "kCaifpf/v+InZMDEGpWLVpIeUpUlwAMXeEIx4Rg35qjLl7PgDZXbgBU7k93V4uQD",
+      "size": 60873
+    },
+    "browser-auto.zh-Hans.global.js": {
+      "sha384": "P3kgVSCE8FCr58ac5lLHsTOC1f8zi9zPfrzxsi+yjeHiG/ZVndvzNZH70gdVcISI",
+      "size": 60917
+    },
+    "browser-auto.zh-Hant.global.js": {
+      "sha384": "L+T7UiXXg8w38tT8Vv9nhxiOkuiV5mUAlGJzcEIh0mbdqiLtnjYCewYbXgyaBs+T",
+      "size": 60967
     }
   }
 }

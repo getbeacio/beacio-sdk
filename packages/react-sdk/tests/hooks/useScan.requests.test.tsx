@@ -93,7 +93,7 @@ describe('scan requests through BeacioProvider', () => {
     const start = () => fireEvent.click(screen.getByText('Start Scan'));
     await act(async () => {start();});
     expect(bluetooth.requestLEScan.mock.calls).toStrictEqual([[{ acceptAllAdvertisements: true }]]);
-    expect(screen.getByRole('alert')).toHaveTextContent(/permission/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Bluetooth access was not granted\./);
     await act(async () => {start();});
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Stop Scan')).toBeEnabled();

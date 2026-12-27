@@ -64,13 +64,16 @@ export const verifyOutput = z.object({
 });
 
 const required: Record<Intent, Array<Operation>> = {
-  connect: ['central', 'sdk'], background: ['connection'], nearby: ['scan'], beacons: ['beacons'], alerts: ['notifications'],
+  connect: ['central', 'sdk'], background: ['connection'], 'background-rule': ['rules'], nearby: ['scan'], beacons: ['beacons'], alerts: ['notifications'],
   peripheral: ['peripheral'], programs: ['programs'], 'lock-screen': ['central', 'sdk'],
 };
 
 /** Use the same evidence for an MCP snippet and operations across a local project. */
 export function checkIntent(intent: Intent, operations: ReadonlyArray<Operation>) {
-  if (!required[intent].some(op => operations.includes(op))) {return finding('unsupported_role');}
+  if (required[intent].some(op => operations.includes(op))) {return;}
+  const missing = finding('unsupported_role');
+  // The rule can be in another file. Beside a background connection its absence is a question, not an error.
+  return intent === 'background-rule' && operations.includes('connection') ? { ...missing, severity: 'review' as const } : missing;
 }
 
 export function runVerifyIntegration(input: z.infer<typeof verifySchema> = {}): z.infer<typeof verifyOutput> {
@@ -102,6 +105,6 @@ export function runVerifyIntegration(input: z.infer<typeof verifySchema> = {}): 
 export const verifyIntegrationTool = {
   name: 'beacio_verify_integration',
   title: 'Check a BLE web app before phone testing',
-  description: 'Return a local checklist or typed static findings for a redacted snippet. Check service grants and requested background or peripheral features. Does not read the repository, run commands or claim hardware verification.',
+  description: 'Check a Bluetooth (BLE) web app. Return a local checklist or typed static findings for a redacted snippet. Check service grants and requested background or peripheral features. Does not read the repository, run commands or claim hardware verification.',
   run: runVerifyIntegration,
 };

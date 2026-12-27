@@ -4,16 +4,58 @@
  */
 export const CHANGELOG_TEXT = `# Beacio Changelog
 
-## 2.2.5 (source, December 2026)
+## 2.2.6 (source, December 2026)
+
+The App Store can carry another version than npm. For a new install use the version npm lists as latest.
+
+### App / Safari extension
+- beacio is now available in 45 more languages. Errors that web pages read stay in English.
+- From iOS 27, a website can keep your device connected while your iPhone is locked or you use another app. Open beacio once after this update.
+- On iOS 26, a device can stay connected for more than ten minutes after you leave Safari if you open beacio right before you connect it.
+- While a page sends data to a slow device, beacio's time limits count from the last write handed over, not from the start of the wait.
+- The device picker also looks for devices that beacio is already connected to.
+- When a page's first request looks lost in Safari, beacio asks a second time after about 3 seconds.
+- Before a website's new rule replaces an old one, beacio names the old rule.
+- The Live Activity on the Lock Screen names the connected device, no longer the website.
+
+### @beacio/core
+- The install banner, the ready toast and the \`presentError()\` cards take a pack per language. English and German are built in. \`await loadLanguagePack('fr')\` loads another one.
+- With \`lang\`, the browser's language no longer counts: a \`lang\` without a pack gives English.
+
+### @beacio/react
+- \`InstallationWizard\`, \`DeviceScanner\` and \`ServiceExplorer\` take \`lang\` and \`strings\`. The last two show the text for an error's code instead of \`error.message\`.
+
+### @beacio/mcp
+- \`beacio check\` follows imports without a file extension and reads the imports inside Vue and Svelte files.
+- Peripheral mode does not need the beacio app running. Keep Safari in front and the phone unlocked meanwhile.
+
+## 2.2.5 (December 2026)
 
 ### App / Safari extension
 - Writes to a device no longer fail after 10 seconds on iPhones where iOS wrongly reports that the device's buffer is full.
+- Large transfers keep going when iOS wrongly reports a full buffer: beacio checks with the device instead.
+- When a device changes its services, a page waiting on one of them gets a clear error instead of waiting until the connection ends.
 - Looking up two parts of a device at the same time no longer reports one of them as missing.
 - A stopped device with no rule reads Stopped, with Turn On.
+- Turn On opens the page that was using the device when you stopped it, not the site's start page.
+- After a long screen lock, web pages can tell when they missed values from a device. The characteristic fires \`beacio:overflow\` with no \`detail.lostCount\`.
 
-## 2.2.4 (source, December 2026)
+### @beacio/core
+- No API change. \`dist/auto.mjs\` and \`dist/browser-auto.global.js\` come from a newer bundler and have new hashes. Refresh integrity hashes from \`dist/integrity.json\`.
 
-Check the published release separately. A version in source cannot establish availability on npm or the App Store.
+### @beacio/react
+- \`useBackgroundSync()\` adds \`declareProgram(program)\`. It returns no handle. Set \`stop\` limits, and disconnect the device to end it early.
+- \`registrations\` holds one connection and is read again when a rule's status changes, so the person's answer renders.
+- New type exports from \`@beacio/core\` for background programs, background rules, alerts, beacon scans and peripheral mode.
+
+### @beacio/mcp
+- Both binaries need Node.js 22.18.0 or later. On Node 24 use 24.11.0 or later.
+- \`npx -y beacio-mcp\` starts the MCP server and \`npx -y beacio\` the command line. Two small npm packages with these names start the commands of this one.
+- The server introduces itself to the client, so an agent knows that its tools are for Bluetooth web apps on iPhone and iPad before it loads one.
+- \`beacio_ios_extras_guide\` and \`beacio guide\` add \`backgroundRule\`, a page that answers a device with Safari closed after one tap, and \`peripheralRead\`. \`beacio app background-rule\` creates the page as a file. The rule details moved there from the \`backgroundSync\` guide and have new field names.
+- \`beacio_install_plan\` returns the page's code once, in \`actions.files_to_edit\`. \`code_snippet\` remains where no file is proposed. The \`background-rule\` intent is new. The \`peripheral\` intent now has two capabilities. Tell them apart by \`api\`.
+
+## 2.2.4 (December 2026)
 
 ### Local agent tools
 
@@ -39,10 +81,9 @@ Check the published release separately. A version in source cannot establish ava
 ### App / Safari extension
 - Once the person approves a site's device rule, beacio runs it with Safari closed and the iPhone locked, keeps that device's link and reconnects it.
 - One status per device on Home and in Settings › Sites, with Stop and Turn On; one Reconnect notice.
-- Values kept during a lock are delivered once.
 - Reset All Data no longer waits without end.
-- A value a website's background notification keeps for its page arrives in order with the page's
-  other kept values, and its record names the service and characteristic in the full form
+- The record of a value that a website's background notification keeps for its page names the
+  service and characteristic in the full form
   (\`0000180d-0000-1000-8000-00805f9b34fb\`, no longer \`180d\`), as every other kept value's does.
 
 ### @beacio/mcp
@@ -152,8 +193,6 @@ release.
   Back/Forward, the device picker above page dialogs, steadier notification delivery, the
   Permissions API, and website readings in the Live Activity.
 
-Pick 2.2.2 for new installs.
-
 ## 2.2.0 (September 2026)
 
 App Store 2.2.0 and every published \`@beacio/*\` package, in lockstep.
@@ -173,8 +212,6 @@ App Store 2.2.0 and every published \`@beacio/*\` package, in lockstep.
 - Connect-timeout self-healing, device-picker supersession and Bluetooth-off handling, and scan
   isolation between tabs.
 
-Pick 2.2.0 for new installs.
-
 ## 2.1.1 (August 2026)
 
 A **lockstep patch release**. 2.1.1 is an app-side fix — MetricKit crash-diagnostics forwarding and
@@ -184,8 +221,6 @@ package moves with the App Store version.
 **No JavaScript source changed in this release.** \`@beacio/core\`'s \`dist/auto.mjs\` is
 byte-identical to 2.1.0, so an existing \`integrity=\` SRI pin keeps verifying against the 2.1.1
 bytes. The \`beacio_*\` MCP tool surface and the React hooks are likewise unchanged.
-
-Pick 2.1.1 for new installs; 2.1.0 pins keep working.
 
 ## 2.1.0 (August 2026)
 

@@ -44,7 +44,7 @@ import { presentError } from '../../src/detect/error-presenter';
 // Does not exist yet — this import is the first reason the suite is RED.
 import { EN_STRINGS, resolveStrings } from '../../src/detect/i18n';
 import type { LocaleStrings } from '../../src/detect/i18n';
-import { DE_STRINGS } from '../../src/detect/i18n/de';
+import { pack as DE_STRINGS } from '../../src/detect/i18n/de';
 import { BeacioError } from '../../src/errors';
 
 const DISMISS_KEY = 'beacio_dismiss_until';
@@ -184,7 +184,7 @@ describe('REQ-SDK-07 — @beacio/detect localized-string seam', () => {
 
     it.each([
       ['en', EN_STRINGS, /allowed on every website/i],
-      ['de', DE_STRINGS, /auf allen Websites erlaubt ist/],
+      ['de', DE_STRINGS, /auf jeder Website erlaubt ist/],
     ] as const)('%s howBody describes an every-website grant, not a per-site one', (_lang, pack, everyWebsite) => {
       expect(pack.howBody).not.toMatch(PER_SITE);
       expect(pack.howBody).toMatch(everyWebsite);
@@ -194,7 +194,7 @@ describe('REQ-SDK-07 — @beacio/detect localized-string seam', () => {
     // site is not allowed, so they ask for the every-website grant and never to turn beacio on.
     it.each([
       ['en', EN_STRINGS, /allow (it|beacio) on every website/i, /turn on/i],
-      ['de', DE_STRINGS, /auf allen Websites/, /\bAktiviere\b/],
+      ['de', DE_STRINGS, /auf jeder Website/, /\bAktiviere\b/],
     ] as const)('%s grant surfaces ask for every website, never to turn beacio on', (_lang, pack, everyWebsite, turnOn) => {
       for (const text of [pack.states.denied.body, pack.steps[3].why, pack.error.messages.EXTENSION_NOT_ENABLED]) {
         expect(text).toMatch(everyWebsite);
@@ -282,7 +282,7 @@ describe('REQ-SDK-07 — @beacio/detect localized-string seam', () => {
       expect(text).toContain(DE_STRINGS.states['home-screen-web-app'].title);
       expect(text).toContain(DE_STRINGS.states['home-screen-web-app'].body);
       expect(text).toContain(DE_STRINGS.openInSafari);
-      expect(text).toContain(DE_STRINGS.openInSafariFallback);
+      expect(text).toContain(DE_STRINGS.openInSafariFallback.replace('{address}', window.location.href));
       // … and NO English twin leaks into the German sheet. Every leaf the state
       // owns is asserted, not just the title/CTA: sourcing the positive
       // expectations from DE_STRINGS alone would let an English `body` or
@@ -291,7 +291,7 @@ describe('REQ-SDK-07 — @beacio/detect localized-string seam', () => {
       expect(text).not.toContain(EN_STRINGS.states['home-screen-web-app'].title);
       expect(text).not.toContain(EN_STRINGS.states['home-screen-web-app'].body);
       expect(text).not.toContain(EN_STRINGS.openInSafari);
-      expect(text).not.toContain(EN_STRINGS.openInSafariFallback);
+      expect(text).not.toContain(EN_STRINGS.openInSafariFallback.replace(' {address}', ''));
       // The shared chrome around the new state must stay German too — the sibling
       // leak test above runs only for 'not-installed'.
       for (const token of HARDCODED_ENGLISH_TOKENS) {

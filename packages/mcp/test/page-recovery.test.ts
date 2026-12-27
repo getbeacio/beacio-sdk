@@ -211,7 +211,7 @@ describe('peripheral sessions', () => {
       expect(peripheral.advertise).not.toHaveBeenCalled();
       expect(peripheral.stopAdvertising).not.toHaveBeenCalled();
       expect(peripheral.advertising).toBe(true);
-      expect(fields.status.textContent).toMatch(/Already advertising.*Review the current session/);
+      expect(fields.status.textContent).toMatch(/Already advertising.*Close this tab/);
       expect(fields.status.textContent).not.toMatch(/private|stopped|Tap Stop/);
       expect(fields.stop.disabled).toBe(true);
       expect(fields.send.disabled).toBe(true);

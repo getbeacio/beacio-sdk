@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
-  "projectTitle": "beacio",
-  "description": "Build Bluetooth LE web apps for iPhone or iPad Safari. Start with standard Web Bluetooth or custom GATT. Add background connections, timed programs, local alerts or phone-as-peripheral mode.",
+  "projectTitle": "beacio: Web Bluetooth for Safari on iPhone and iPad",
+  "description": "beacio is a Safari extension and SDK that add Web Bluetooth to Safari on iPhone and iPad. Web apps use navigator.bluetooth to connect to Bluetooth LE (BLE) devices, read and write GATT values, stay connected in the background, show local alerts, scan for beacons and advertise a service from the phone.",
   "folders": [
     "packages/core",
     "packages/react-sdk",

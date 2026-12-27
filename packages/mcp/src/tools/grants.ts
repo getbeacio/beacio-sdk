@@ -100,9 +100,14 @@ export function unresolvedService(node: Value) {
   return isLiteral(node) && !(isTemplateLiteral(node) && node.expressions.length) ? 'invalid_service' : 'dynamic_service';
 }
 
-function addServices(node: Value, ids: Set<string>): GrantIssue | undefined {
+/** Follows a `const` to the value it was declared with. */
+type Follow = (node: Value) => Value;
+
+function addServices(value: Value, ids: Set<string>, follow: Follow): GrantIssue | undefined {
+  const node = follow(value);
   if (!isArrayExpression(node)) {return 'dynamic_service';}
-  for (const item of node.elements) {
+  for (const element of node.elements) {
+    const item = follow(element);
     const id = gattLiteral(item, 'service');
     if (!id) {return unresolvedService(item);}
     if (excluded.includes(id)) {return 'blocked_service';}
@@ -132,11 +137,11 @@ function splice(source: string, options: Options, missing: Array<string>): Chang
 export type GrantIssue = 'ambiguous' | 'invalid_options' | 'missing_grant' | 'dynamic_service' | 'invalid_service' | 'blocked_service';
 export type GrantCheck = { issue?: GrantIssue; missing?: Array<string>; change?: Change };
 
-export function usedServices(uses: Calls): { ids: Array<string>; issue?: never } | { issue: GrantIssue; ids?: never } {
+export function usedServices(uses: Calls, follow: Follow): { ids: Array<string>; issue?: never } | { issue: GrantIssue; ids?: never } {
   const required = new Set<string>();
   let blocked = false;
   for (const use of uses) {
-    const name = use.arguments[0];
+    const name = follow(use.arguments[0]);
     const id = gattLiteral(name, 'service');
     if (!id) {return { issue: unresolvedService(name) };}
     if (excluded.includes(id)) {blocked = true;}
@@ -145,7 +150,7 @@ export function usedServices(uses: Calls): { ids: Array<string>; issue?: never }
   return blocked ? { issue: 'blocked_service' } : { ids: [...required] };
 }
 
-export function checkGrants(source: string, nodes: Array<Node>, choices: Calls, uses: Calls): GrantCheck {
+export function checkGrants(source: string, nodes: Array<Node>, choices: Calls, uses: Calls, follow: Follow): GrantCheck {
   if (choices.length !== 1) {return { issue: 'ambiguous' };}
   const chooser = choices[0];
   const arg = chooser.arguments[0];
@@ -166,20 +171,22 @@ export function checkGrants(source: string, nodes: Array<Node>, choices: Calls, 
       if (!fields) {return { issue: 'ambiguous' };}
       if (![...fields.keys()].some(k => ['services', 'namePrefix', 'name', 'manufacturerData', 'serviceData'].includes(k))
         || isStringLiteral(fields.get('namePrefix'), { value: '' })) {return { issue: 'invalid_options' };}
-      const services = fields.get('services');
+      const services = follow(fields.get('services'));
       if (isArrayExpression(services) && !services.elements.length) {return { issue: 'invalid_options' };}
-      const issue = services && addServices(services, ids);
+      const issue = services && addServices(services, ids, follow);
       if (issue) {return { issue };}
     }
   }
   const optional = grants.get('optionalServices');
-  const optionalIssue = optional && addServices(optional, ids);
+  const optionalIssue = optional && addServices(optional, ids, follow);
   if (optionalIssue) {return { issue: optionalIssue };}
-  const services = usedServices(uses);
+  const services = usedServices(uses, follow);
   if (services.issue) {return { issue: services.issue };}
   const required = services.ids.filter(id => !ids.has(id));
   if (!required.length) {return {};}
   if (required.length > 32 || !belongsToChoice(nodes, chooser, uses, options.target)) {return { issue: 'ambiguous', missing: required };}
+  // A named list can serve other choosers too. Name what is missing and leave the edit to the author.
+  if (optional && !isArrayExpression(optional)) {return { issue: 'missing_grant', missing: required };}
   return {
     issue: 'missing_grant', missing: required,
     change: splice(source, { ...options, grants }, required),

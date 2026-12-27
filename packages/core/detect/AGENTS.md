@@ -26,4 +26,4 @@ Use `showInstallBanner` to display the banner yourself or `BeacioProvider` in a 
 
 ## Verify
 
-Test from a user gesture in an HTTPS Safari tab. Turn on the extension and allow site access. Return and reload if requested. Keep the connect action separate from installation. Use `npx --yes --package=@beacio/mcp@2.2.4 beacio check` as an optional local check. Confirm the result on a phone.
+Test from a user gesture in an HTTPS Safari tab. Turn on the extension and allow site access. Return and reload if requested. Keep the connect action separate from installation. Use `npx -y beacio check` as an optional local check. Confirm the result on a phone.

@@ -8,8 +8,8 @@ import { BEACIO_EVENTS } from '@beacio/core';
 // the framework-agnostic headless onboarding API). This react-sdk detector reads
 // through the SAME getInstallState() so the four old copies cannot drift — AC1
 // "the detection logic is SHARED, not duplicated". @beacio/core/detect is already a
-// peer this package imports at module level (see InstallationWizard's SETUP_STEPS
-// import), so this reuses the established seam.
+// peer this package imports at module level (see InstallationWizard's
+// imports), so this reuses the established seam.
 import { getInstallState } from '@beacio/core/detect';
 import type { ExtensionInstallState } from '@beacio/core/detect';
 

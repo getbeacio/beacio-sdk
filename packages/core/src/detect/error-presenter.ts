@@ -29,11 +29,10 @@
  *    against the backgrounded alert-storm).
  *  - All user-visible strings are overridable via a copy/locale object
  *    (PresentErrorOptions.strings) — the i18n seam REQ-SDK-07 converges on; the
- *    `lang` field selects a built-in pack (German shipped), and `strings`
- *    deep-merges over it. English defaults apply when neither is supplied (no
- *    regression). The per-code copy + dismiss/retry come from the SAME shared
- *    i18n module the install banner uses (./i18n), so a localized card and a
- *    localized banner never drift.
+ *    `lang` field selects a registered pack, and `strings` deep-merges over it.
+ *    English applies when no pack fits. The per-code copy + dismiss/retry come from the
+ *    SAME shared i18n module the install banner uses (./i18n), so a localized card and
+ *    a localized banner never drift.
  */
 
 // The ONE error taxonomy: the code union, the retriable set (a retriable card
@@ -46,11 +45,12 @@ import type { BeacioErrorCode } from '../error-taxonomy';
 // REQ-SDK-07: the shared localized-string seam (same module the install banner
 // consumes).
 import { EN_STRINGS, resolveStrings } from './i18n';
-import type { DeepPartial, ErrorStrings, LocaleStrings } from './i18n';
+import type { DeepPartial, ErrorCopy, ErrorStrings, LocaleStrings } from './i18n';
 // The retry fill is the install banner's default accent (white text on it
 // clears WCAG AA), read from the zero-DOM leaf both share, so the surfaces cannot
 // drift and presentError never pulls in the banner code.
 import { DEFAULT_ACCENT } from './accent';
+import { createRoot, esc, fill, isolate } from './banner/content';
 
 // Part of `@beacio/core/detect`'s published type surface (detect/index.ts).
 export type { BeacioErrorCode };
@@ -77,9 +77,9 @@ export interface PresentErrorOptions {
   /** Operator/app name shown in the card (e.g. "ACME AUDIO"). */
   operatorName?: string;
   /**
-   * REQ-SDK-07: BCP-47 UI language (e.g. 'de'). Selects the built-in pack for the
-   * per-code title/body + dismiss/retry labels; omitted ⇒ derived from
-   * navigator.language, else English. A per-call `strings` (and the explicit
+   * REQ-SDK-07: BCP 47 UI language (e.g. 'de', 'zh-TW'). Selects the registered pack
+   * (registerLanguagePack) for the per-code title/body + dismiss/retry labels; omitted ⇒
+   * derived from navigator.language, else English. A per-call `strings` (and the explicit
    * dismissText/retryText) still override the selected pack. Always wins over
    * navigator.language.
    */
@@ -101,9 +101,10 @@ export interface PresentErrorOptions {
    * the install banner uses — so the seam also covers the per-code `titles` and
    * the `generic` fallback, not just `messages`/`dismiss`/`retry`. Every field is
    * optional; an omitted field keeps the pack's value, so a caller that passes
-   * nothing is byte-identical to today.
+   * nothing is byte-identical to today. Copy in another language than the pack's
+   * sets `lang` and `dir` here too.
    */
-  strings?: DeepPartial<ErrorStrings>;
+  strings?: DeepPartial<ErrorStrings> & Partial<Pick<LocaleStrings, 'lang' | 'dir'>>;
 }
 
 const CARD_ID = 'beacio-error';
@@ -113,13 +114,6 @@ const DEDUPE_WINDOW_MS = 1500;
 /** Last rendered signature + timestamp, for identical-error debounce. */
 let lastSignature: string | null = null;
 let lastShownAt = 0;
-
-/** HTML-escape (same idiom as banner.ts esc()). */
-function esc(s: string): string {
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
-}
 
 /** Does an unknown value look like a BeacioError (structural, no class import)? */
 function isCodedError<T>(error: T): error is T & { code: BeacioErrorCode; message?: string; suggestion?: string; isRetriable?: boolean } {
@@ -186,6 +180,15 @@ function resolve(input: unknown, pack: LocaleStrings['error']): Resolved {
 }
 
 /**
+ * The words presentError shows for `error`, for a page that draws its own message:
+ * `describeError(error, resolveStrings({ lang }).error)`. Never the error's own message.
+ */
+export function describeError(error: unknown, strings: ErrorStrings): ErrorCopy {
+  const { title, body } = resolve(error, strings);
+  return { title, body };
+}
+
+/**
  * Present a branded, non-blocking, dismissible error card. Replaces a blocking
  * `window.alert(error.toString() + error.stack)` with a recovery-oriented surface.
  *
@@ -202,7 +205,9 @@ export function presentError(errorOrMessage: unknown, options: PresentErrorOptio
   // > English) with the caller's `strings` deep-merged on top; per-code copy +
   // dismiss/retry derive from it, with the explicit dismissText/retryText last.
   // deepMerge skips undefined override keys, so an absent `strings` is a no-op.
-  const pack = resolveStrings({ lang: options.lang, strings: { error: options.strings } }).error;
+  const { lang, dir, ...error } = options.strings ?? {};
+  const t = resolveStrings({ lang: options.lang, strings: { lang, dir, error } });
+  const pack = t.error;
   const resolved = resolve(errorOrMessage, pack);
 
   // AC2: coalesce identical errors fired within a short window into ONE card —
@@ -229,17 +234,11 @@ export function presentError(errorOrMessage: unknown, options: PresentErrorOptio
     .map(([k, v]) => `${k}:${v}`)
     .join(';');
 
-  const card = document.createElement('div');
-  card.id = CARD_ID;
-  card.dataset.beacioErrorCode = resolved.code ?? 'unknown';
-  // AC1: merge caller-supplied style overrides onto the card container (parity with
-  // BannerOptions, whose bar banner applies options.style). Inline style wins over
-  // the stylesheet default so an operator can theme the card without forking.
-  if (customStyle) {card.style.cssText = customStyle;}
-
   // Title carries the operator name when supplied (parity with the banner), so the
   // card is branded to the host app rather than anonymous.
-  const heading = operatorName ? `${operatorName} — ${resolved.title}` : resolved.title;
+  const heading = operatorName
+    ? fill(pack.heading, { operator: isolate(operatorName, t), title: resolved.title })
+    : resolved.title;
 
   // CSS notes live here, not inside the template: the <style> text is string data,
   // so a CSS comment would ship verbatim in every bundle.
@@ -254,21 +253,21 @@ export function presentError(errorOrMessage: unknown, options: PresentErrorOptio
   //   (painted under the label, 9em covers the button) instead of opacity:.85, which
   //   faded it into the card (3.85:1 light, 4.43:1 dark). White on the pressed fill
   //   is 6.19:1 in both schemes.
-  card.innerHTML = `
+  const card = createRoot(CARD_ID, t, `
 <style>
 #${CARD_ID}{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483646;
   max-width:420px;width:calc(100% - 32px);background:#fff;color:#1c1c1e;border-radius:14px;
-  padding:16px 18px;display:flex;flex-direction:column;gap:10px;
+  padding:16px 18px;display:flex;flex-direction:column;gap:10px;text-align:start;
   font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
   box-shadow:0 6px 20px rgba(0,0,0,.2);animation:bce-u .3s ease-out}
 @keyframes bce-u{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
-#${CARD_ID} *{box-sizing:border-box;margin:0;padding:0}
+[id=${CARD_ID}] *{box-sizing:border-box;margin:0;padding:0}
 .bce-row{display:flex;align-items:flex-start;gap:12px}
 .bce-ic{width:28px;height:28px;border-radius:8px;background:#ff3b30;flex-shrink:0;display:flex;
   align-items:center;justify-content:center}
 .bce-ic svg{width:18px;height:18px;fill:#fff}
 .bce-tx{flex:1;min-width:0}
-.bce-tt{font-size:15px;font-weight:600;line-height:1.3}
+.bce-tt{font-size:15px;font-weight:600;line-height:1.3;text-wrap:balance}
 .bce-bd{font-size:14px;line-height:1.4;color:#3a3a3c;margin-top:3px}
 .bce-x{background:none;border:none;color:#8e8e93;font-size:20px;cursor:pointer;line-height:1;
   padding:0 2px;align-self:flex-start}
@@ -291,7 +290,12 @@ export function presentError(errorOrMessage: unknown, options: PresentErrorOptio
   </div>
   <button class="bce-x" aria-label="${esc(dismissLabel)}">&times;<span class="bce-sr">${esc(dismissLabel)}</span></button>
 </div>
-${showRetry ? `<div class="bce-act"><button class="bce-retry" type="button">${esc(retryLabel)}</button></div>` : ''}`;
+${showRetry ? `<div class="bce-act"><button class="bce-retry" type="button">${esc(retryLabel)}</button></div>` : ''}`);
+  card.dataset.beacioErrorCode = resolved.code ?? 'unknown';
+  // AC1: merge caller-supplied style overrides onto the card container (parity with
+  // BannerOptions, whose bar banner applies options.style). Inline style wins over
+  // the stylesheet default so an operator can theme the card without forking.
+  if (customStyle) {card.style.cssText = customStyle;}
 
   function dismiss(): void {
     card.remove();
