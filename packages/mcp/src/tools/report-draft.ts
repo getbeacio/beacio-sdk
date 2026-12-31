@@ -104,7 +104,7 @@ export const reportDraftTool = {
     const fields = redact(parsed.data);
     const keys = Object.keys(contract.labels) as Array<keyof typeof contract.labels>;
     const draft = keys.map(key => '- ' + contract.labels[key] + ' · ' + fields[key]).join('\n');
-    const issue = new URL('https://github.com/wklm/beacio-sdk/issues/new');
+    const issue = new URL('https://github.com/getbeacio/beacio-sdk/issues/new');
     const title = ['beacio BLE problem', fields.stage, fields.error_code].filter(part => part !== unknownValue).join(' · ');
     issue.search = new URLSearchParams({ template: 'beacio-report.yml', title, ...fields }).toString();
     return {

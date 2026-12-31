@@ -17,9 +17,9 @@ A broadcaster can be useful without GATT. For a live view, check `typeof navigat
 
 **CLI availability** · For a new setup, list commands with `npx -y beacio --json`. Keep a CLI or MCP version that you already use (`beacio-mcp` → `beacio`). Reuse the launcher through `beacio`.
 
-For a documented interface, see the [device catalog](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/devices) or `beacio://profiles` on a configured local server. If available, run `beacio devices`. Append one public profile ID for packet examples, minimum confirmations and source licences. Use the phone for matching. No private device inputs are needed.
+For a documented interface, see the [device catalog](https://github.com/getbeacio/beacio-sdk/tree/main/packages/core/src/devices) or `beacio://profiles` on a configured local server. If available, run `beacio devices`. Append one public profile ID for packet examples, minimum confirmations and source licences. Use the phone for matching. No private device inputs are needed.
 
-For a matching SwitchBot Curtain or Curtain 3, start in the [simulator](https://github.com/wklm/beacio-sdk/tree/main/examples/curtain). A local CLI with the `app` command can create that page in an empty folder with `beacio app switchbot-curtain` or `beacio app switchbot-curtain-3`. Standard browsers need no SDK to run the example. Confirm the label before status queries. A shared service can belong to a light or a plug. Keep controls disabled until you know the exact protocol, calibration, direction and target. Acknowledgement alone cannot prove final position.
+For a matching SwitchBot Curtain or Curtain 3, start in the [simulator](https://github.com/getbeacio/beacio-sdk/tree/main/examples/curtain). A local CLI with the `app` command can create that page in an empty folder with `beacio app switchbot-curtain` or `beacio app switchbot-curtain-3`. Standard browsers need no SDK to run the example. Confirm the label before status queries. A shared service can belong to a light or a plug. Keep controls disabled until you know the exact protocol, calibration, direction and target. Acknowledgement alone cannot prove final position.
 
 ## Examples of what to verify
 

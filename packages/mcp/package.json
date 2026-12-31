@@ -30,11 +30,11 @@
   "homepage": "https://beacio.com/mcp",
   "repository": {
     "type": "git",
-    "url": "https://github.com/wklm/beacio-sdk.git",
+    "url": "https://github.com/getbeacio/beacio-sdk.git",
     "directory": "packages/mcp"
   },
   "bugs": {
-    "url": "https://github.com/wklm/beacio-sdk/issues"
+    "url": "https://github.com/getbeacio/beacio-sdk/issues"
   },
   "license": "MIT",
   "author": "wklm",

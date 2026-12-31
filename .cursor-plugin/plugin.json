@@ -8,7 +8,7 @@
     "email": "support@beacio.com"
   },
   "homepage": "https://beacio.com",
-  "repository": "https://github.com/wklm/beacio-sdk",
+  "repository": "https://github.com/getbeacio/beacio-sdk",
   "license": "MIT",
   "logo": ".claude-plugin/icon.png",
   "category": "Developer Tools",

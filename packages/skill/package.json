@@ -12,12 +12,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/wklm/beacio-sdk.git",
+    "url": "https://github.com/getbeacio/beacio-sdk.git",
     "directory": "packages/skill"
   },
   "homepage": "https://beacio.com",
   "bugs": {
-    "url": "https://github.com/wklm/beacio-sdk/issues"
+    "url": "https://github.com/getbeacio/beacio-sdk/issues"
   },
   "publishConfig": {
     "access": "public"

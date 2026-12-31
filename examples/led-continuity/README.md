@@ -1,6 +1,6 @@
 # Blink an LED
 
-[Open the demo](https://wklm.github.io/beacio-sdk/?v=2.2.5.1) on an iPhone with [beacio](https://beacio.com),
+[Open the demo](https://getbeacio.github.io/beacio-sdk/?v=2.2.5.1) on an iPhone with [beacio](https://beacio.com),
 the Safari extension that brings Web Bluetooth to iOS.
 
 **Returning to the demo?** Close older tabs and check this site’s background settings in beacio for any previous program. Older versions could stop a different background connection. Open the link above and look for **Use one tab** under **Good to know** before starting.

@@ -8,7 +8,7 @@
     "url": "https://beacio.com"
   },
   "homepage": "https://beacio.com",
-  "repository": "https://github.com/wklm/beacio-sdk",
+  "repository": "https://github.com/getbeacio/beacio-sdk",
   "license": "MIT",
   "keywords": [
     "web-bluetooth",

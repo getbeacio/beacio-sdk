@@ -8,8 +8,8 @@
   "resources": [
     {
       "uri": "skill://web-bluetooth-device-app/SKILL.md",
-      "digest": "sha256:90466eaa196450c92d34012bd0ca64605ec46dcbb33f6763f4e03cac14adc185",
-      "size": 8040
+      "digest": "sha256:21208bd5872decf3643120e4925e20b1b066af2e94f5194a986eb01f7094ec45",
+      "size": 8045
     },
     {
       "uri": "skill://web-bluetooth-device-app/references/api-reference.md",
@@ -23,8 +23,8 @@
     },
     {
       "uri": "skill://web-bluetooth-device-app/references/recipes.md",
-      "digest": "sha256:7f8324d98dca1ecb294a2220dbde274d0b884bc559a6852adc769d4d07294c6a",
-      "size": 4768
+      "digest": "sha256:78c39ef93342e7d6f203da896467b4f27643c9811a879b601e6b3eac6b9a2a27",
+      "size": 4778
     },
     {
       "uri": "skill://web-bluetooth-device-app/references/troubleshooting.md",

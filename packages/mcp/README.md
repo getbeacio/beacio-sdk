@@ -38,7 +38,7 @@ Start with `beacio_install_plan` and `{}`. The response includes a standalone pa
 
 **For a wristband**, try `beacio_example` with `{"profile":"heart-rate"}` for live readings. The background example adds a separate user action to keep a connection and stop it. Companion buffering is limited to one hour and 16 MB per site. Verify the band's history protocol before promising overnight coverage.
 
-**For Bluetooth curtains**, check the exact model. For one SwitchBot Curtain or Curtain 3, ask `beacio_example` for `{"profile":"switchbot-curtain"}` or `{"profile":"switchbot-curtain-3"}`. The [single-page app](https://github.com/wklm/beacio-sdk/tree/main/examples/curtain) includes a local simulator and separate real-device controls. Start with the simulator. Match the physical model before sending status queries. Verify the firmware supports the commands before enabling movement. Acknowledgement alone cannot prove the curtain reached its target. Hardware verification is pending.
+**For Bluetooth curtains**, check the exact model. For one SwitchBot Curtain or Curtain 3, ask `beacio_example` for `{"profile":"switchbot-curtain"}` or `{"profile":"switchbot-curtain-3"}`. The [single-page app](https://github.com/getbeacio/beacio-sdk/tree/main/examples/curtain) includes a local simulator and separate real-device controls. Start with the simulator. Match the physical model before sending status queries. Verify the firmware supports the commands before enabling movement. Acknowledgement alone cannot prove the curtain reached its target. Hardware verification is pending.
 
 **For a custom device**, use `{"profile":"custom"}`. Choose a listed service or enter any service UUID in the page to inspect granted characteristics. You can explicitly look for all the listed services without reading any values. The shared SwitchBot service requires separate model evidence. A writable property alone cannot establish what a command does. Keep unknown devices read-only. Respect blocklists. Never automate DFU.
 
@@ -79,7 +79,7 @@ Consult `<command> --help --json` for arguments, effects and approval. The flag 
 For each feature, use its `intent` from `platform.extras` for checks and its `api` for guides. Review incomplete findings. A static check cannot establish a hardware result. Only after owner approval, use the proposed `next.argv` for `init --agents --apply --review <sha256> --json` or apply the reviewed migration with `migrate --apply <sha256> --json`. A stale digest requires fresh review. In terminal mode without `--json`, plain `migrate` applies by default.
 
 
-To read the optional [device library](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/devices) locally, run `beacio devices`. Add one public ID such as `switchbot-curtain-3` for documented sample packets, source licences, confirmation requirements and limitations in JSON. No device input is needed. A shared service alone cannot establish identity.
+To read the optional [device library](https://github.com/getbeacio/beacio-sdk/tree/main/packages/core/src/devices) locally, run `beacio devices`. Add one public ID such as `switchbot-curtain-3` for documented sample packets, source licences, confirmation requirements and limitations in JSON. No device input is needed. A shared service alone cannot establish identity.
 
 To create a standalone example in an empty app folder, use a profile from `beacio_example`. With no profile the command starts in read-only custom mode.
 
@@ -130,11 +130,11 @@ Both commands work offline after installation, without credentials or app execut
 
 **No terminal access?** Use your builder's authorized HTTPS preview if it can open directly in Safari. Otherwise export the finished static files, check them for private data and give the folder to the site owner for review. Keep credentials out of the builder and agent. A local file or a simulated connection cannot verify the phone setup.
 
-See the [future hosted preview controls](https://github.com/wklm/beacio-sdk/blob/main/packages/mcp/PREVIEW.md) for reservation, claim, replacement, recovery and deletion.
+See the [future hosted preview controls](https://github.com/getbeacio/beacio-sdk/blob/main/packages/mcp/PREVIEW.md) for reservation, claim, replacement, recovery and deletion.
 
 ## Tool reference
 
-**Problem report** · Use only Docs URL, beacio version, Browser and version, OS and version, Stage, Error code, Next action. Mark missing facts as `unknown`. Preview locally before sharing. Omit private URLs, device names, identifiers, readings, payloads, user input, credentials, logs and exception text. If listed, `beacio report --help --json` shows the options for a local draft. Ask before opening its prefilled link, which sends the draft to GitHub. Ask separately before posting to the [public tracker](https://github.com/wklm/beacio-sdk/issues).
+**Problem report** · Use only Docs URL, beacio version, Browser and version, OS and version, Stage, Error code, Next action. Mark missing facts as `unknown`. Preview locally before sharing. Omit private URLs, device names, identifiers, readings, payloads, user input, credentials, logs and exception text. If listed, `beacio report --help --json` shows the options for a local draft. Ask before opening its prefilled link, which sends the draft to GitHub. Ask separately before posting to the [public tracker](https://github.com/getbeacio/beacio-sdk/issues).
 
 All ten consumer tools run locally. Use redacted snippets only. Keep keys, health data, raw payloads and device identifiers out of tool inputs and URLs.
 
@@ -159,6 +159,6 @@ Read `beacio://docs/quickstart` for a standalone example. The resource list also
 
 ## Links
 
-[Documentation](https://beacio.com/mcp) · [Source](https://github.com/wklm/beacio-sdk/tree/main/packages/mcp) · [Issues](https://github.com/wklm/beacio-sdk/issues)
+[Documentation](https://beacio.com/mcp) · [Source](https://github.com/getbeacio/beacio-sdk/tree/main/packages/mcp) · [Issues](https://github.com/getbeacio/beacio-sdk/issues)
 
 MIT © wklm

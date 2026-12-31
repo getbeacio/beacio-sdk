@@ -354,7 +354,7 @@ import { InstallationWizard } from '@beacio/react';
 
 ### Language
 
-`<InstallationWizard>`, `<DeviceScanner>` and `<ServiceExplorer>` take `lang` and `strings`, as `showInstallBanner()` does. Without `lang` they follow the browser's language. English and German are built in; every other [language pack](https://github.com/wklm/beacio-sdk/tree/main/packages/core/detect#languages) is a chunk of your own build, and the component speaks English until it is loaded.
+`<InstallationWizard>`, `<DeviceScanner>` and `<ServiceExplorer>` take `lang` and `strings`, as `showInstallBanner()` does. Without `lang` they follow the browser's language. English and German are built in; every other [language pack](https://github.com/getbeacio/beacio-sdk/tree/main/packages/core/detect#languages) is a chunk of your own build, and the component speaks English until it is loaded.
 
 ```tsx
 <DeviceScanner lang="de" strings={{ components: { scanner: { title: 'Meine Geräte' } } }} />

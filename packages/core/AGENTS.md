@@ -6,7 +6,7 @@ Use the `Beacio` class for a `BeacioDevice` wrapper. The methods on the wrapper 
 
 For TypeScript, add `@types/web-bluetooth` as a dev dependency. This SDK revision types `window.beacioIOS` and `characteristic.id` with `import type {} from '@beacio/core/global'`. Check your installed declarations and feature-detect the methods at runtime.
 
-The optional [device catalog](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/devices) includes local identification, reference packets, source licences and codecs. Use `@beacio/core/devices` in releases that export this subpath. No profile is required for custom GATT.
+The optional [device catalog](https://github.com/getbeacio/beacio-sdk/tree/main/packages/core/src/devices) includes local identification, reference packets, source licences and codecs. Use `@beacio/core/devices` in releases that export this subpath. No profile is required for custom GATT.
 
 ## Safari iOS setup checklist
 
@@ -65,7 +65,7 @@ Call the function from a button handler and display its result or the error. For
 - Do not call `device.read()` / `device.write()` before `device.connect()` — throws `DEVICE_DISCONNECTED`
 - Do not access `device.raw` unless you need the underlying `BluetoothDevice` for an unsupported operation
 
-For Safari device grants and iframe delegation, see the [SDK integration instructions](https://github.com/wklm/beacio-sdk/blob/main/packages/AGENTS.md#safari-on-iphone).
+For Safari device grants and iframe delegation, see the [SDK integration instructions](https://github.com/getbeacio/beacio-sdk/blob/main/packages/AGENTS.md#safari-on-iphone).
 
 ## Common Mistakes
 

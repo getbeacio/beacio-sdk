@@ -22,4 +22,4 @@ Or read [the instructions](skills/web-bluetooth-device-app/SKILL.md) directly. T
 - `SKILL.md` at the package root remains a compatibility entry for consumers reading the package's main file.
 - `mcp-skill.json` contains a [Skills over MCP](https://modelcontextprotocol.io/extensions/skills/overview) entry. Its resource URIs refer to files under the named folder. Verify raw byte sizes and SHA-256 digests before serving them. The file alone neither starts a server nor activates a skill.
 
-See [other installation options](https://github.com/wklm/beacio-sdk/blob/main/SKILLS.md).
+See [other installation options](https://github.com/getbeacio/beacio-sdk/blob/main/SKILLS.md).

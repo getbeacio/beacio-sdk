@@ -40,7 +40,7 @@ start.onclick = () => {
 function source(profile: Profile) {
   switch (profile) {
     case 'switchbot-curtain':
-    case 'switchbot-curtain-3': return 'https://github.com/wklm/beacio-sdk/tree/main/examples/curtain';
+    case 'switchbot-curtain-3': return 'https://github.com/getbeacio/beacio-sdk/tree/main/examples/curtain';
     case 'custom': return docsUrl('/quickstart.md');
     case 'battery': return docsUrl('/recipes.md', 'battery-level');
     case 'beacon': return guideUrl('beacons');

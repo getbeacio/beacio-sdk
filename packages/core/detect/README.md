@@ -93,7 +93,7 @@ The banner's default CTA opens the guided setup flow at `https://beacio.com/setu
 
 The banner, the ready toast, the error cards and the `@beacio/react` components speak English and every language
 that has a file in
-[`src/detect/i18n`](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/detect/i18n), named by its
+[`src/detect/i18n`](https://github.com/getbeacio/beacio-sdk/tree/main/packages/core/src/detect/i18n), named by its
 BCP 47 tag. `lang` decides; without it, the browser's language does; without a matching pack, they speak English.
 `zh-TW` finds `zh-Hant`, `zh-Hant-HK` finds `zh-HK`, `es-MX` finds `es-419` and `de-AT` finds `de`.
 
@@ -259,7 +259,7 @@ function Status() {
 ## Related packages
 
 - [`@beacio/core`](https://www.npmjs.com/package/@beacio/core) — optional Web Bluetooth helpers
-- [`@beacio/core/profiles`](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/profiles) — typed GATT profiles (heart rate, battery, …)
+- [`@beacio/core/profiles`](https://github.com/getbeacio/beacio-sdk/tree/main/packages/core/src/profiles) — typed GATT profiles (heart rate, battery, …)
 
 Docs: <https://beacio.com/docs.md> · Setup guide: <https://beacio.com/setup>
 

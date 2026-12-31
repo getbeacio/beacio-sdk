@@ -83,7 +83,7 @@ that arrived before it.
 ## LED example
 
 Blink a Bluetooth LED from a web page, and keep it blinking with the phone locked.
-[Open the demo](https://wklm.github.io/beacio-sdk/?v=2.2.5.1) on an iPhone with [beacio](https://beacio.com).
+[Open the demo](https://getbeacio.github.io/beacio-sdk/?v=2.2.5.1) on an iPhone with [beacio](https://beacio.com).
 
 Use the example's LED emulator or your own documented protocol. Check the service, characteristic and command bytes for that device. Start read-only. Confirm the selected device and actions once per connection session. Persistent programs need separate consent, a duration limit and a way to stop the registration after reload. Avoid running two timers for the same light. Never use a blinking demo to control a critical device.
 
@@ -236,17 +236,17 @@ Start with [`beacio --json`](packages/mcp/README.md#local-cli). Read a matching 
 For clients using the skills CLI, review the [skill](skills/web-bluetooth-device-app/SKILL.md) before installation. This command opts out of that CLI's anonymous telemetry.
 
 ```bash
-DISABLE_TELEMETRY=1 npx skills add wklm/beacio-sdk --skill web-bluetooth-device-app
+DISABLE_TELEMETRY=1 npx skills add getbeacio/beacio-sdk --skill web-bluetooth-device-app
 ```
 
 Claude Code and Codex can also load the same skill as a plugin. Check your client's `plugin --help` and ask before adding a marketplace or changing installed plugins. Pick one setup path.
 
 ```bash
 # Claude Code
-claude plugin install beacio --marketplace wklm/beacio-sdk
+claude plugin install beacio --marketplace getbeacio/beacio-sdk
 
 # Codex
-codex plugin marketplace add wklm/beacio-sdk
+codex plugin marketplace add getbeacio/beacio-sdk
 codex plugin add beacio@beacio
 ```
 
@@ -272,7 +272,7 @@ This checkout resolves build dependencies independently, so local bundle hashes 
 
 ## Reporting an issue
 
-**Problem report** · Use only Docs URL, beacio version, Browser and version, OS and version, Stage, Error code, Next action. Mark missing facts as `unknown`. Preview locally before sharing. Omit private URLs, device names, identifiers, readings, payloads, user input, credentials, logs and exception text. If listed, `beacio report --help --json` shows the options for a local draft. Ask before opening its prefilled link, which sends the draft to GitHub. Ask separately before posting to the [public tracker](https://github.com/wklm/beacio-sdk/issues).
+**Problem report** · Use only Docs URL, beacio version, Browser and version, OS and version, Stage, Error code, Next action. Mark missing facts as `unknown`. Preview locally before sharing. Omit private URLs, device names, identifiers, readings, payloads, user input, credentials, logs and exception text. If listed, `beacio report --help --json` shows the options for a local draft. Ask before opening its prefilled link, which sends the draft to GitHub. Ask separately before posting to the [public tracker](https://github.com/getbeacio/beacio-sdk/issues).
 
 ## License
 

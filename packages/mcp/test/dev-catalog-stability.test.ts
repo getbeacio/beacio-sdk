@@ -70,12 +70,12 @@ function exampleTop5(query: string): Array<string> {
 
 it('sends each developer to the corresponding public SDK or website section', () => {
   const destinations = new Map(Object.entries({
-    'docs:api-beacio': 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/README.md#api',
-    'docs:api-device': 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/README.md#beaciodevice',
-    'docs:api-error': 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/README.md#beacioerror',
-    'docs:errors': 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/README.md#error-handling',
-    'docs:profiles': 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/src/profiles/index.ts',
-    'docs:react': 'https://github.com/wklm/beacio-sdk/blob/main/packages/react-sdk/README.md#hooks',
+    'docs:api-beacio': 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/README.md#api',
+    'docs:api-device': 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/README.md#beaciodevice',
+    'docs:api-error': 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/README.md#beacioerror',
+    'docs:errors': 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/README.md#error-handling',
+    'docs:profiles': 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/src/profiles/index.ts',
+    'docs:react': 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/react-sdk/README.md#hooks',
     'docs:detect': 'https://beacio.com/docs.md#optional-sdk',
   }));
   for (const entry of DOC_ENTRIES) {

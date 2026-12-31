@@ -5,7 +5,7 @@ recording, which the page plays, keeps in this browser across a reload and saves
 approves the website's rule for the device, beacio answers that device with Safari closed and the iPhone locked.
 beacio stays connected to that device and reconnects by itself.
 
-[Open the page](https://wklm.github.io/beacio-sdk/tap-to-record/) in Safari on an iPhone with
+[Open the page](https://getbeacio.github.io/beacio-sdk/tap-to-record/) in Safari on an iPhone with
 [beacio](https://beacio.com), and follow its three steps.
 
 ## What you need

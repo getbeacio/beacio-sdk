@@ -51,7 +51,7 @@ describe('beacio report and beacio_report_draft', () => {
       [draft.privacy], [draft.draft], [expect.stringContaining('Opening this link sends the draft to GitHub')], [draft.issue_url],
     ]);
     const link = new URL(draft.issue_url);
-    expect(link.origin + link.pathname).toBe('https://github.com/wklm/beacio-sdk/issues/new');
+    expect(link.origin + link.pathname).toBe('https://github.com/getbeacio/beacio-sdk/issues/new');
     expect(Object.fromEntries(link.searchParams)).toEqual({
       template: 'beacio-report.yml', title: 'beacio BLE problem · connect · CONNECTION_TIMEOUT', ...facts,
     });

@@ -60,7 +60,7 @@ const CATALOG: Array<CatalogEntry> = [
   {
     id: 'docs:api-beacio',
     topic: 'API Reference — Beacio class',
-    url: 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/README.md#api',
+    url: 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/README.md#api',
     snippet:
       'The Beacio class provides requestDevice, getAvailability, and platform detection. Optional wrapper around Web Bluetooth.',
     keywords: ['api', 'beacio', 'class', 'requestDevice', 'getAvailability', 'platform', 'reference'],
@@ -69,7 +69,7 @@ const CATALOG: Array<CatalogEntry> = [
   {
     id: 'docs:api-device',
     topic: 'API Reference — BeacioDevice class',
-    url: 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/README.md#beaciodevice',
+    url: 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/README.md#beaciodevice',
     snippet:
       'BeacioDevice wraps BluetoothDevice with connect, disconnect, read, write, subscribe, and notifications methods.',
     keywords: ['api', 'device', 'connect', 'disconnect', 'read', 'write', 'subscribe', 'notifications', 'gatt'],
@@ -78,7 +78,7 @@ const CATALOG: Array<CatalogEntry> = [
   {
     id: 'docs:api-error',
     topic: 'API Reference — BeacioError',
-    url: 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/README.md#beacioerror',
+    url: 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/README.md#beacioerror',
     snippet:
       'BeacioError provides typed error codes (DEVICE_NOT_FOUND, GATT_OPERATION_FAILED, etc.) with recovery suggestions.',
     keywords: ['api', 'error', 'beacioerror', 'code', 'suggestion', 'handle', 'catch'],
@@ -87,7 +87,7 @@ const CATALOG: Array<CatalogEntry> = [
   {
     id: 'docs:react',
     topic: 'React SDK',
-    url: 'https://github.com/wklm/beacio-sdk/blob/main/packages/react-sdk/README.md#hooks',
+    url: 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/react-sdk/README.md#hooks',
     snippet:
       '@beacio/react provides BeacioProvider, useBeacio, useDevice, useNotifications hooks, and ready-made UI components.',
     keywords: ['react', 'hooks', 'provider', 'useBeacio', 'useDevice', 'useNotifications', 'component', 'jsx', 'tsx'],
@@ -96,7 +96,7 @@ const CATALOG: Array<CatalogEntry> = [
   {
     id: 'docs:profiles',
     topic: 'Typed Profiles',
-    url: 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/src/profiles/index.ts',
+    url: 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/src/profiles/index.ts',
     snippet:
       '@beacio/core/profiles ships HeartRateProfile, BatteryProfile, DeviceInfoProfile plus defineProfile for custom BLE profiles.',
     keywords: ['profiles', 'heart rate', 'battery', 'device info', 'defineProfile', 'typed', 'parsing', 'hr', 'bpm'],
@@ -114,7 +114,7 @@ const CATALOG: Array<CatalogEntry> = [
   {
     id: 'docs:errors',
     topic: 'Error Codes & Troubleshooting',
-    url: 'https://github.com/wklm/beacio-sdk/blob/main/packages/core/README.md#error-handling',
+    url: 'https://github.com/getbeacio/beacio-sdk/blob/main/packages/core/README.md#error-handling',
     snippet:
       'See the beacio://errors reference for SDK error codes including BLUETOOTH_UNAVAILABLE, EXTENSION_NOT_INSTALLED, DEVICE_NOT_FOUND, and more with fixes.',
     keywords: ['errors', 'troubleshoot', 'debug', 'fix', 'not working', 'disconnect', 'permission', 'timeout'],

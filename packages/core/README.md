@@ -253,7 +253,7 @@ await device.connectWithRetry({
 
 **Write approval** · Start read-only. Confirm actuator writes per device and connection session. Reset consent on disconnect, reload, target change or revocation. Confirm every critical write and timed program. beacio asks before a rule. Never automate firmware or bypass vendor authentication.
 
-See [consent and packet validation](https://github.com/wklm/beacio-sdk/tree/main/packages/core/src/devices#write-consent) for supported commands. Use the write mode the protocol requires. The default is `'with-response'`. Split data only if the device can reassemble it. Never replay a write without protocol support and user authorization.
+See [consent and packet validation](https://github.com/getbeacio/beacio-sdk/tree/main/packages/core/src/devices#write-consent) for supported commands. Use the write mode the protocol requires. The default is `'with-response'`. Split data only if the device can reassemble it. Never replay a write without protocol support and user authorization.
 
 The examples below write to the Nordic UART Service (NUS). NUS is a vendor service, so it has no Bluetooth SIG name: pass its full 128-bit UUIDs. (For a ready-made NUS client, see `NordicUARTProfile` in `@beacio/core/profiles`.)
 

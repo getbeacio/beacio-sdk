@@ -1,4 +1,4 @@
-# Receiving-side captured-vendor guard for the PUBLIC mirror (wklm/beacio-sdk).
+# Receiving-side captured-vendor guard for the PUBLIC mirror (getbeacio/beacio-sdk).
 #
 # REQ-INF-04, AC#7. This file lives in the private source repo under
 # sdk-public/.github/workflows/ and is mirrored to the public repo ROOT
